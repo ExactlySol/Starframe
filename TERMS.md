@@ -1,10 +1,10 @@
-# Terms of Use · review draft
+# Terms of Use
 
 Starframe is a free, non-commercial project. The Starframe Personal Use License permits personal, non-commercial use only and prohibits redistribution of original Starframe software. Third-party components retain their own licenses.
 
 Use only recordings and other material you have permission to process and share. Check the destination account and visibility before uploading. Respect the privacy of other people and the rules of each service you use. Keep independent backups before editing or deleting files.
 
-Use of YouTube features is subject to the YouTube Terms of Service at https://www.youtube.com/t/terms. ShareX and its configured hosts have their own terms.
+Use of YouTube features is subject to the YouTube Terms of Service at https://www.youtube.com/t/terms. ShareX and its configured hosts have their own terms at https://getsharex.com/privacy-policy.html.
 
 Warranty disclaimer
 

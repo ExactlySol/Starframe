@@ -78,6 +78,6 @@ When ShareX copies a YouTube link, Starframe can save it with the clip in **Uplo
 
 ---
 
-[User guide](GUIDE.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md) · [License](LICENSE.txt) · [Third-party notices](NOTICES.txt)
+[User guide](GUIDE.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md) · [License](LICENSE.md) · [Third-party notices](NOTICE)
 
 **New to uploading? [Follow the illustrated YouTube setup guide →](YOUTUBE.md)**
