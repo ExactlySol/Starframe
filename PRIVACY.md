@@ -8,6 +8,8 @@ YouTube integration uses YouTube API Services. Google sign-in opens in your brow
 
 Disconnect YouTube in Settings and revoke access at https://myaccount.google.com/permissions. Manage uploaded videos on YouTube. Removing a local link does not delete a remote upload.
 
-Sharing through ShareX hands the file path to your installed copy of ShareX. Its configured destination may receive the file. While waiting for the result, Starframe checks clipboard text locally for a new YouTube link for up to 30 minutes. That link can be saved with the clip.
+Sharing through ShareX hands the file path to your installed copy of ShareX. Its configured destination may receive the file. While waiting for the result, Starframe checks clipboard text locally for a new YouTube link for up to 30 minutes. That link can be saved with the clip. (This is only added because I mainly use ShareX to upload to youtube.)
 
 To clear local data, close the app and remove its local application data, caches and any separate backups or exports you no longer need. Keep original recordings safe. For privacy questions use the project's support channel. Never post tokens, account files or personal paths in a public issue.
+
+I AM NOT RESPONSIBLE FOR ANYTHING!
