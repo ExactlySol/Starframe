@@ -31,6 +31,7 @@ fn hidden(exe: impl AsRef<std::ffi::OsStr>) -> Command {
 }
 fn browser(url: &str) -> Result<()> {
     if ![
+        "https://github.com/ExactlySol/Starframe/",
         "https://studio.youtube.com/",
         "https://console.cloud.google.com/",
         "https://youtu.be/",
@@ -159,6 +160,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
     };
     let p = db.prefs()?;
     if p["nativeYoutube"] == false
+        && !(op == "browser" && s(&a, "url").starts_with("https://github.com/ExactlySol/Starframe/"))
         && matches!(
             op,
             "browser" | "find_client" | "client_info" | "connect" | "upload"
@@ -169,7 +171,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
     if p["offlineMode"] == true
         && matches!(
             op,
-            "check_version" | "browser" | "steam_search" | "connect" | "upload" | "share"
+            "check_version" | "browser" | "steam_title" | "steam_search" | "connect" | "upload" | "share"
         )
     {
         return Err("Offline mode is on. Turn it off in Settings to go online.".into());
@@ -181,7 +183,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
             out = check_version(
                 &app,
                 a["open"] == true,
-                a["install"] == true && p["autoInstall"] == true,
+                a["install"] == true && updates::automatic(&p),
             )?
         }
         #[cfg(feature = "smoke")]
@@ -208,6 +210,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
         "storage" => out = storage::locations(&app, Some(Path::new(s(&a, "path"))))?,
         "init" => {
             let mut p = p;
+            updates::initialize_preferences(&mut p);
             storage::initialize(&app, &mut p)?;
             db.save(&p)?;
             out = json!({"prefs":p,"clips":db.all()?,"sharex":sharex(s(&p,"sharex")).ok(),"channels":youtube::accounts(&app,"","").ok()})
@@ -292,6 +295,8 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
             out = db.patch(id, media::probe(&app, &library::check(&v)?)?)?;
         }
         "installed_games" => out = steam::installed(),
+        "steam_title" => out = steam::title(a["appId"].as_u64().ok_or("Invalid game")?)?,
+        "epic_icon" => out = steam::epic_icon(s(&a,"app"))?,
         "steam_search" => out = steam::search(s(&a, "query"))?,
         "steam_icon" => {
             out = steam::icon(

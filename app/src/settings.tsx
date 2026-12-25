@@ -310,7 +310,14 @@ export function Settings() {
         {p.offlineMode && (
           <p>Offline mode pauses sharing and new artwork downloads.</p>
         )}
-        {field("steam", "Get icons for recognized Steam games")}
+        {field(
+          "hideOriginals",
+          "Hide originals with available edits in Library and game folders",
+        )}
+        {field(
+          "steam",
+          "Recognize Steam and Epic games and fetch artwork online",
+        )}
         {field("sharex", "ShareX executable")}
         <button
           onClick={async () =>

@@ -1,3 +1,4 @@
+import { uploadedTitle } from "./model";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useSyncExternalStore } from "react";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
@@ -265,8 +266,9 @@ async function watchShare(c: Clip) {
       )
         continue;
       if (stopping) return;
-      await patch(current, { link: hit.link });
-      toast("Saved YouTube link to " + current.title + " in Uploaded Clips.");
+      const title = uploadedTitle(current.title);
+      await patch(current, { link: hit.link, title });
+      toast("Saved YouTube link to " + title + " in Uploaded Clips.");
       return;
     }
   } catch {

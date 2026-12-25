@@ -355,6 +355,20 @@ fn resume_ranges() {
     assert!(next_byte(Some("bytes=0-200"), 200).is_err());
     assert!(next_byte(Some("bytes=3-10"), 200).is_err());
 }
+fn upload_changes(vid:&str, title:&str)->Value{
+    let mut changes = json!({"link":format!("https://youtu.be/{vid}")});
+    let title=title.trim().trim_end_matches(" [Uploaded]");
+    if !title.is_empty() { changes["title"] = json!(format!("{title} [Uploaded]")); }
+    changes
+}
+#[test]
+fn uploaded_name(){
+    let patch=upload_changes("example","New title [Uploaded]");
+    assert_eq!(patch["title"],"New title [Uploaded]");
+    assert!(patch.get("path").is_none());
+    assert_eq!(patch["link"],"https://youtu.be/example");
+}
+
 pub fn upload(app: &AppHandle, db: &Db, a: &Value) -> Result<Value> {
     let id = s(a, "id");
     let _guard = UPLOAD.try_lock().map_err(|_| "Another upload is active")?;
@@ -498,7 +512,8 @@ pub fn upload(app: &AppHandle, db: &Db, a: &Value) -> Result<Value> {
             let vid = result["id"]
                 .as_str()
                 .ok_or("YouTube returned no video ID")?;
-            let clip = db.patch(id, json!({"link":format!("https://youtu.be/{vid}")}))?;
+            let title = result["snippet"]["title"].as_str().unwrap_or(s(a, "title"));
+            let clip = db.patch(id, upload_changes(vid, title))?;
             let mut warning = "";
             if !s(a, "thumbnail").is_empty() {
                 let send = || -> Result<()> {

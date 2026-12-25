@@ -74,6 +74,9 @@ pub fn icon(app: &AppHandle, id: u64, online: bool) -> Result<Value> {
 
 pub fn installed() -> Value {
     let mut games = json!({});
+    for game in epic_manifests() {
+        add_epic(&mut games, &game);
+    }
     let Some(root) = std::env::var_os("ProgramFiles(x86)") else {
         return games;
     };
@@ -117,7 +120,11 @@ pub fn installed() -> Value {
                 {
                     for k in ["name", "installdir"] {
                         if let Some(n) = body.lines().find_map(|l| field(l, k)) {
-                            games[n.to_lowercase()] = json!(id)
+                            let name = body
+                                .lines()
+                                .find_map(|l| field(l, "name"))
+                                .unwrap_or_else(|| n.clone());
+                            games[n.to_lowercase()] = json!({"id":id,"title":name})
                         }
                     }
                 }
@@ -125,4 +132,100 @@ pub fn installed() -> Value {
         }
     }
     games
+}
+
+pub fn title(id: u64) -> Result<Value> {
+    let url = format!(
+        "https://store.steampowered.com/api/appdetails?appids={id}&filters=basic&l=english"
+    );
+    let body: Value = agent().get(url).call()?.body_mut().read_json()?;
+    Ok(body[id.to_string()]["data"]["name"].clone())
+}
+
+fn epic_manifests() -> Vec<Value> {
+    let Some(base) = std::env::var_os("ProgramData") else {
+        return vec![];
+    };
+    let dir = PathBuf::from(base).join(r"Epic\EpicGamesLauncher\Data\Manifests");
+    fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let path = e.path();
+            if path.extension()?.to_str()? != "item" || e.metadata().ok()?.len() > 2_000_000 {
+                return None;
+            }
+            serde_json::from_slice(&fs::read(path).ok()?).ok()
+        })
+        .collect()
+}
+fn add_epic(games: &mut Value, v: &Value) {
+    let title = s(v, "DisplayName").trim();
+    let app = s(v, "AppName");
+    if title.is_empty() || app.is_empty() || v["bIsIncompleteInstall"] == true {
+        return;
+    }
+    let exe = Path::new(s(v, "LaunchExecutable"))
+        .file_stem()
+        .and_then(|x| x.to_str())
+        .unwrap_or("");
+    let folder = Path::new(s(v, "InstallLocation"))
+        .file_name()
+        .and_then(|x| x.to_str())
+        .unwrap_or("");
+    for alias in [title, app, exe, folder] {
+        if alias.len() > 1
+            && !matches!(
+                alias.to_lowercase().as_str(),
+                "launcher" | "game" | "client" | "start"
+            )
+        {
+            games[alias.to_lowercase()] = json!({"title":title,"epic":app});
+        }
+    }
+}
+pub fn epic_icon(app: &str) -> Result<Value> {
+    let game = epic_manifests()
+        .into_iter()
+        .find(|v| !app.is_empty() && s(v, "AppName") == app)
+        .ok_or("Unknown Epic game")?;
+    let base = Path::new(s(&game, "InstallLocation"));
+    let exe = Path::new(s(&game, "LaunchExecutable"));
+    if !matches!(base.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)))
+        || !base.is_absolute()
+        || !exe
+            .components()
+            .all(|x| matches!(x, std::path::Component::Normal(_)))
+        || !exe
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("exe"))
+    {
+        return Err("Invalid game path".into());
+    }
+    let path = base.join(exe).canonicalize()?;
+    if !path.starts_with(base.canonicalize()?) {
+        return Err("Invalid icon location".into());
+    }
+    // Pass the filename as data only. Read the associated icon without starting the game.
+    let shell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows unavailable")?)
+        .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let result=hidden(shell).env("STARFRAME_ICON",path.to_string_lossy().trim_start_matches(r"\\?\"))
+        .args(["-NoProfile","-NonInteractive","-Command",r#"$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Drawing; $i=[Drawing.Icon]::ExtractAssociatedIcon($env:STARFRAME_ICON); $m=New-Object IO.MemoryStream; $i.ToBitmap().Save($m,[Drawing.Imaging.ImageFormat]::Png); [Convert]::ToBase64String($m.ToArray())"#]).output()?;
+    let encoded = std::str::from_utf8(&result.stdout)?.trim();
+    if !result.status.success() || !encoded.starts_with("iVBOR") || encoded.len() > 512000 {
+        return Err("Icon unavailable".into());
+    }
+    Ok(json!({"src":format!("data:image/png;base64,{encoded}")}))
+}
+
+#[test]
+fn epic_aliases() {
+    let mut games = json!({});
+    add_epic(
+        &mut games,
+        &json!({"DisplayName":"Example Game","AppName":"Example","LaunchExecutable":"Bin/ExampleClient.exe","InstallLocation":"D:/ExampleFolder"}),
+    );
+    assert_eq!(games["exampleclient"]["title"], "Example Game");
+    assert_eq!(games["examplefolder"]["epic"], "Example");
 }

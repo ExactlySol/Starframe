@@ -12,8 +12,10 @@
 </p>
 <p align="center">
   Windows 10 &amp; 11 · 64-bit · Installer or portable ZIP<br>
-  <a href="CHANGELOG.md">What’s new</a> · <a href="GUIDE.md">User guide</a> · <a href="YOUTUBE.md">Connect YouTube</a>
+  <a href="docs/CHANGELOG.md">What’s new</a> · <a href="docs/GUIDE.md">User guide</a> · <a href="docs/YOUTUBE.md">Connect YouTube</a>
 </p>
+
+[What’s planned](ROADMAP.md) · [App source](app/) · [Documentation](docs/)
 
 ## From replay to highlight
 
@@ -48,7 +50,7 @@ Starframe works with existing recordings. You can edit and export offline withou
 
 Connect one or more channels and choose where each clip goes. Set a title, thumbnail, and visibility, then upload right from Starframe. Resume interrupted uploads from the queue.
 
-**[Connect YouTube with screenshots →](YOUTUBE.md)**
+**[Connect YouTube with screenshots →](docs/YOUTUBE.md)**
 
 </td>
 <td width="50%" valign="top">
@@ -78,6 +80,6 @@ When ShareX copies a YouTube link, Starframe can save it with the clip in **Uplo
 
 ---
 
-[User guide](GUIDE.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md) · [License](LICENSE.md) · [Third-party notices](NOTICE)
+[User guide](docs/GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Terms](docs/TERMS.md) · [License](LICENSE.md) · [Third-party notices](docs/NOTICE.md)
 
-**New to uploading? [Follow the illustrated YouTube setup guide →](YOUTUBE.md)**
+**New to uploading? [Follow the illustrated YouTube setup guide →](docs/YOUTUBE.md)**

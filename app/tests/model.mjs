@@ -60,3 +60,31 @@ console.log(
   elapsed[28].toFixed(2),
   "ms",
 );
+
+import {
+  originalIds,
+  visibleClips,
+  uploadedTitle,
+  validTrim,
+} from "../src/model.ts";
+const one = { ...clips[1], id: "a", duration: 20 },
+  two = { ...clips[2], id: "b" };
+const edit = { id: "x", edited: true, parentId: "a", parentIds: ["a", "b"] };
+const all = [one, two, edit, clips[3]];
+assert.deepEqual(originalIds(edit), ["a", "b"]);
+assert.deepEqual(visibleClips(all, true), [edit, clips[3]]);
+assert.equal(visibleClips(all, false), all);
+assert.equal(visibleClips([one, { ...edit, offline: true }], true).length, 2);
+assert.equal(uploadedTitle(uploadedTitle("Clip")), "Clip [Uploaded]");
+assert(validTrim(one, [1, 17]));
+for (const bad of [null, {}, [-1, 2], [3, 2], [0, 22], [1, NaN]])
+  assert(!validTrim(one, bad));
+assert.equal(
+  filter([one], "Library", { ...empty, search: "Alias" }, sorts[0], {
+    [one.game]: "Alias",
+  }).length,
+  1,
+);
+console.log(
+  "Source visibility, multi-source menus, upload names, recovery bounds and game search passed.",
+);

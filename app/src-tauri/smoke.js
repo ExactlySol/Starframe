@@ -75,11 +75,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   window.addEventListener("error", (e) => report(String(e.message)));
   try {
     await report("started");
-    if (localStorage.getItem("starframe.releaseSeen") !== "Starframe v1.1.0") {
+    if (localStorage.getItem("starframe.releaseSeen") !== "Starframe v1.1.1") {
       await until(() =>
         document
           .querySelector(".modal")
-          ?.innerText.includes("Starframe v1.1.0"),
+          ?.innerText.includes("Starframe v1.1.1"),
       );
       Array.from(document.querySelectorAll(".modal button"))
         .find((b) => b.innerText === "Got it")
@@ -519,7 +519,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       );
       await report("shortcut persistence passed");
       for (const [label, needle] of [
-        ["What's new", "Starframe v1.1.0"],
+        ["What's new", "Starframe v1.1.1"],
         ["Starframe license", "Starframe Personal Use License"],
         ["Terms of Use", "Limitation of liability"],
         ["Privacy policy", "YouTube API Services"],

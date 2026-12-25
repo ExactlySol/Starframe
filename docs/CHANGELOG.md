@@ -1,3 +1,11 @@
+# Starframe v1.1.1
+
+- Restore interrupted edits or return to your library without reopening a draft.
+- Find original recordings by right-clicking an edit. Hide originals in the library until you need them.
+- YouTube and ShareX uploads now update clip names in Starframe.
+- Recognize more games from Steam and Epic Games and open guides directly on GitHub.
+- New installations check for signed updates automatically. You can change this in Settings.
+
 # Starframe v1.1.0
 
 - Choose which YouTube channel gets your clip. Starframe checks the channel before it uploads.

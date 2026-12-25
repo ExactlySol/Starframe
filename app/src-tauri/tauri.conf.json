@@ -1,6 +1,6 @@
 {
   "productName": "Starframe",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "identifier": "local.starframe.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -30,7 +30,7 @@
   },
   "bundle": {
     "active": true,
-    "licenseFile": "../LICENSE.txt",
+    "licenseFile": "../../LICENSE.md",
     "targets": [
       "nsis"
     ],
@@ -40,7 +40,7 @@
     "resources": {
       "../tools/ffmpeg.exe": "ffmpeg.exe",
       "../tools/ffprobe.exe": "ffprobe.exe",
-      "../LICENSE.txt": "Starframe-License.txt",
+      "../../LICENSE.md": "Starframe-License.txt",
       "../tools/LICENSE": "FFmpeg-LICENSE.txt"
     },
     "windows": {

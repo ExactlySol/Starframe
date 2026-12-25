@@ -3,6 +3,38 @@ use ring::signature::{UnparsedPublicKey, RSA_PKCS1_2048_8192_SHA256};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 
+pub fn initialize_preferences(p: &mut Value) {
+    let fresh = p.get("checkUpdates").is_none() && p.get("autoInstall").is_none();
+    if p.get("checkUpdates").is_none() {
+        p["checkUpdates"] = json!(true);
+    }
+    if p.get("autoInstall").is_none() || p["checkUpdates"] != true {
+        p["autoInstall"] = json!(fresh);
+    }
+}
+
+pub fn automatic(p: &Value) -> bool {
+    p["checkUpdates"] == true && p["autoInstall"] == true && p["offlineMode"] != true
+}
+
+#[test]
+fn update_preferences() {
+    let mut p = json!({});
+    initialize_preferences(&mut p);
+    assert!(automatic(&p));
+    p["offlineMode"] = json!(true);
+    assert!(!automatic(&p));
+    for mut saved in [
+        json!({"checkUpdates":false,"autoInstall":true}),
+        json!({"checkUpdates":true,"autoInstall":false}),
+        json!({"checkUpdates":true}),
+    ] {
+        initialize_preferences(&mut saved);
+        assert_eq!(saved["autoInstall"], false);
+        assert!(!automatic(&saved));
+    }
+}
+
 fn verify(tag: &str, digest: &str, signature: &[u8]) -> Result<()> {
     let signed = format!("Starframe Windows x64\n{tag}\n{digest}\n");
     UnparsedPublicKey::new(
@@ -80,7 +112,7 @@ pub fn install(app: &AppHandle, release: &Value) -> Result<()> {
         drop(file);
         verify(tag, &format!("{:x}", digest.finalize()), &sig)?;
         let prefs = app.state::<Db>().prefs()?;
-        if prefs["offlineMode"] == true || prefs["autoInstall"] != true {
+        if !automatic(&prefs) {
             return Err("Update cancelled".into());
         }
         Command::new(&path).current_dir(&base).spawn()?;
