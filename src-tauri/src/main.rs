@@ -18,6 +18,7 @@ mod share_links;
 mod startup;
 mod steam;
 mod storage;
+mod updates;
 mod youtube;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 fn s<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -90,6 +91,56 @@ fn release(id: &str) {
         fs::remove_file(path).is_err()
     });
 }
+fn version_parts(tag: &str) -> Result<[u32; 3]> {
+    let mut parts = tag.trim_start_matches('v').split('.');
+    let mut result = [0; 3];
+    for value in &mut result {
+        *value = parts.next().ok_or("Missing version")?.parse()?
+    }
+    if parts.next().is_some() {
+        return Err("Invalid version".into());
+    }
+    Ok(result)
+}
+#[test]
+fn compare_releases() {
+    assert!(version_parts("v1.10.0").unwrap() > version_parts("1.9.0").unwrap());
+    assert!(version_parts("v1.0.0-alpha").is_err());
+}
+fn check_version(app: &AppHandle, open: bool, install: bool) -> Result<Value> {
+    let client = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(15)))
+        .build()
+        .new_agent();
+    let release: Value = client
+        .get("https://api.github.com/repositories/1510775895/releases/latest")
+        .header("User-Agent", "Starframe")
+        .call()?
+        .body_mut()
+        .read_json()?;
+    let tag = s(&release, "tag_name");
+    let newer = version_parts(tag)? > version_parts(env!("CARGO_PKG_VERSION"))?;
+    if install && newer {
+        updates::install(app, &release)?;
+        return Ok(json!({"tag":tag,"newer":true,"started":true}));
+    }
+    if open && newer {
+        let url = url::Url::parse(s(&release, "html_url"))?;
+        if url.scheme() != "https"
+            || url.host_str() != Some("github.com")
+            || !url
+                .path()
+                .ends_with(&format!("/Starframe/releases/tag/{tag}"))
+        {
+            return Err("Unexpected release URL".into());
+        }
+        hidden("rundll32.exe")
+            .arg("url.dll,FileProtocolHandler")
+            .arg(url.as_str())
+            .spawn()?;
+    }
+    Ok(json!({"tag":tag,"newer":newer}))
+}
 fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
     let Some(db) = app.try_state::<Db>() else {
         let error = app.state::<recovery::Failure>();
@@ -118,7 +169,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
     if p["offlineMode"] == true
         && matches!(
             op,
-            "browser" | "steam_search" | "connect" | "upload" | "share"
+            "check_version" | "browser" | "steam_search" | "connect" | "upload" | "share"
         )
     {
         return Err("Offline mode is on. Turn it off in Settings to go online.".into());
@@ -126,6 +177,13 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
     let id = s(&a, "id");
     let mut out = Value::Null;
     match op {
+        "check_version" => {
+            out = check_version(
+                &app,
+                a["open"] == true,
+                a["install"] == true && p["autoInstall"] == true,
+            )?
+        }
         #[cfg(feature = "smoke")]
         "report" => {
             use std::io::Write;
@@ -152,7 +210,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
             let mut p = p;
             storage::initialize(&app, &mut p)?;
             db.save(&p)?;
-            out = json!({"prefs":p,"clips":db.all()?,"sharex":sharex(s(&p,"sharex")).ok(),"connected":youtube::file(&app)?.exists()})
+            out = json!({"prefs":p,"clips":db.all()?,"sharex":sharex(s(&p,"sharex")).ok(),"channels":youtube::accounts(&app,"","").ok()})
         }
         "save" => db.save(&a)?,
         "startup" => out = json!(startup::status(a["enabled"].as_bool())?),
@@ -413,6 +471,7 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
                 .arg(library::check(&db.get(id)?)?)
                 .spawn()?;
         }
+        "running_sharex" => out = json!(share_links::running()?),
         "test" => out = json!(sharex(s(&a, "path"))?),
         "share_link" => out = share_links::poll(id)?,
         "stop_share_link" => share_links::stop(id),
@@ -436,7 +495,9 @@ fn run(app: AppHandle, op: &str, a: Value) -> Result<Value> {
         "client_info" => out = youtube::info(Path::new(s(&a, "path")))?,
         "cancel_connect" => youtube::cancel(),
         "connect" => youtube::connect(&app, s(&a, "path"))?,
-        "disconnect" => fs::remove_file(youtube::file(&app)?)?,
+        "accounts" | "select_channel" | "disconnect" => out = youtube::accounts(&app, op, id)?,
+        "cancel_upload" => youtube::cancel_upload(),
+        "discard_upload" => youtube::discard(&app, id)?,
         "upload" => out = youtube::upload(&app, &db, &a)?,
         _ => return Err("Unknown command".into()),
     }

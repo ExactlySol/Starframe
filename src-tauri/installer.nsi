@@ -230,7 +230,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 
 ; 2. License Page (if defined)
 !if "${LICENSE}" != ""
-  !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
+  !define MUI_LICENSEPAGE_CHECKBOX
   !insertmacro MUI_PAGE_LICENSE "${LICENSE}"
 !endif
 
@@ -375,6 +375,12 @@ Function .onInit
   ${If} $ExistingVersion != ""
     Call RestorePreviousInstallLocation
     StrCpy $UpdateMode 1
+  ${EndIf}
+
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+    SetErrorLevel 2
+    Abort
   ${EndIf}
 
   ; Abort downgrades if they are disabled, in the modes that skip the reinstall page choice:

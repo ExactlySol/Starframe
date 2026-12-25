@@ -174,6 +174,22 @@ pub fn output_path(a: &Value) -> Result<PathBuf> {
     fs::create_dir_all(folder)?;
     Ok(target)
 }
+fn sync_filter(ms: i64) -> String {
+    match ms.clamp(-2000, 2000) {
+        0 => String::new(),
+        n if n > 0 => format!("adelay={n}:all=1,"),
+        n => format!("atrim=start_sample={},asetpts=PTS-STARTPTS,", -n * 48),
+    }
+}
+#[test]
+fn sync_filters() {
+    assert_eq!(sync_filter(45), "adelay=45:all=1,");
+    assert_eq!(
+        sync_filter(-250),
+        "atrim=start_sample=12000,asetpts=PTS-STARTPTS,"
+    );
+    assert_eq!(sync_filter(0), "");
+}
 pub fn export(app: &AppHandle, v: &Value, a: &Value, p: &Value) -> Result<PathBuf> {
     let _guard = BUSY
         .try_lock()
@@ -299,18 +315,23 @@ pub fn export(app: &AppHandle, v: &Value, a: &Value, p: &Value) -> Result<PathBu
     if labels.is_empty() {
         cmd.arg("-an");
     } else {
-        let copy = fast && (separate || labels.len() == 1) && labels.iter().all(|x| x.2 == 1.);
+        let copy = fast
+            && (separate || labels.len() == 1)
+            && labels
+                .iter()
+                .all(|x| x.2 == 1. && mix[x.0]["offsetMs"].as_i64().unwrap_or(0) == 0);
         for (j, (i, name, gain)) in labels.iter().enumerate() {
             if copy {
                 cmd.args(["-map", &format!("0:a:{i}")]);
             } else {
+                let sync = sync_filter(mix[*i]["offsetMs"].as_i64().unwrap_or(0));
                 let layout = if separate {
                     ""
                 } else {
                     ",aformat=channel_layouts=stereo"
                 };
                 filters.push(format!(
-                    "[0:a:{i}]aresample=48000:async=1:first_pts=0{layout},volume={gain}[sf{j}]"
+                    "[0:a:{i}]aresample=48000:async=1:first_pts=0{layout},{sync}volume={gain}[sf{j}]"
                 ));
                 if separate {
                     cmd.args(["-map", &format!("[sf{j}]")]);
@@ -461,6 +482,7 @@ pub async fn pcm(
     id: String,
     start: f64,
     first: usize,
+    offsets: Option<Vec<i64>>,
 ) -> std::result::Result<tauri::ipc::Response, String> {
     tauri::async_runtime::spawn_blocking(move||->Result<_>{
         let v=app.state::<Db>().get(&id)?;
@@ -468,13 +490,18 @@ pub async fn pcm(
         if count==0||!start.is_finite()||start<0.{return Err("Invalid audio block".into())}
         let mut filters=Vec::new();
         let mut inputs=String::new();
+        let offsets=offsets.unwrap_or_default();
+        let back=offsets.iter().copied().max().unwrap_or(0).clamp(0,2000).min((start*1000.).round() as i64);
+        let seek=(start-back as f64/1000.).max(0.);
         for i in first..first+count{
-            filters.push(format!("[0:a:{i}]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=flt:channel_layouts=stereo,apad=whole_dur=8,atrim=duration=8[a{i}]"));
+            let delta=offsets.get(i).copied().unwrap_or(0).clamp(-2000,2000)-back;
+            let sync=if delta<0 {format!("atrim=start_sample={},asetpts=PTS-STARTPTS,", -delta*48)} else {sync_filter(delta)};
+            filters.push(format!("[0:a:{i}]aresample=48000:async=1:first_pts=0,aformat=sample_fmts=flt:channel_layouts=stereo,{sync}apad=whole_dur=8,atrim=duration=8[a{i}]"));
             inputs.push_str(&format!("[a{i}]"));
         }
         filters.push(format!("{inputs}amerge=inputs={count}[pcm]"));
         let mut cmd=tool(&app,"ffmpeg");
-        let proc=cmd.args(["-nostdin","-threads","1","-ss",&start.to_string(),"-t","8","-i"]).arg(library::check(&v)?)
+        let proc=cmd.args(["-nostdin","-threads","1","-ss",&seek.to_string(),"-t","12","-i"]).arg(library::check(&v)?)
         .args(["-filter_complex_threads","1","-filter_complex",&filters.join(";"),"-map","[pcm]","-t","8","-f","s16le","pipe:1"]).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
         tie_to_app(&proc);
         let output=proc.wait_with_output()?;
@@ -579,15 +606,28 @@ pub fn sequence(
         filters.push(format!("[{i}:V:0]setpts=(PTS-STARTPTS)/{speed},fps=30,{crop}{grade}{fit},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=1,trim=duration={len}{fade}[v{i}]"));
         let tracks = meta["tracks"].as_array().ok_or("No audio metadata")?;
         let mix = meta["mix"].as_array().unwrap_or(tracks);
-        let solo = mix.iter().any(|t| t["solo"] == true);
+        let solo = mix.iter().enumerate().any(|(j, x)| {
+            let t = if meta["mix"].is_array() {
+                x
+            } else {
+                p["mixerDefaults"].get(j).unwrap_or(x)
+            };
+            t["solo"] == true && t["mute"] != true && t["enabled"] != false
+        });
         let mut audio = String::new();
         let mut count = 0;
-        for (j, t) in mix.iter().enumerate() {
+        for (j, original) in mix.iter().enumerate() {
+            let t = if meta["mix"].is_array() {
+                original
+            } else {
+                p["mixerDefaults"].get(j).unwrap_or(original)
+            };
+            let sync = sync_filter(t["offsetMs"].as_i64().unwrap_or(0));
             if t["mute"] == true || t["enabled"] == false || (solo && t["solo"] != true) {
                 continue;
             }
             let gain = t["gain"].as_f64().unwrap_or(1.).clamp(0., 4.);
-            filters.push(format!("[{i}:a:{j}]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS,{tempo}volume={gain}[m{i}_{j}]"));
+            filters.push(format!("[{i}:a:{j}]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS,{sync}{tempo}volume={gain}[m{i}_{j}]"));
             audio.push_str(&format!("[m{i}_{j}]"));
             count += 1
         }

@@ -1,6 +1,6 @@
 # Terms of Use · review draft
 
-Starframe is a free, non-commercial project. These proposed terms describe intended personal use. A final software license has not been selected. Publication does not grant a separate license to redistribute the original application. Third-party components retain their own terms.
+Starframe is a free, non-commercial project. The Starframe Personal Use License permits personal, non-commercial use only and prohibits redistribution of original Starframe software. Third-party components retain their own licenses.
 
 Use only recordings and other material you have permission to process and share. Check the destination account and visibility before uploading. Respect the privacy of other people and the rules of each service you use. Keep independent backups before editing or deleting files.
 

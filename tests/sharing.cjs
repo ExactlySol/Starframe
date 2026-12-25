@@ -4,6 +4,7 @@ const fs = require("fs"),
   assert = require("node:assert/strict");
 const state = {
   connected: true,
+  channels: { selected: "demo", profiles: [{ name: "Demo", id: "demo" }] },
   p: {
     nativeYoutube: true,
     uploadPrivacy: "public",
@@ -15,6 +16,7 @@ const store = {
   data: () => state,
   useData: () => state,
   isWatching: () => false,
+  toast() {},
   pause() {},
   put() {},
   call: async (op, req) => {
@@ -50,6 +52,7 @@ function load(name, deps) {
   return mod;
 }
 const { Share } = load("player.tsx", {
+  "./uploads": { queueUpload: store.call },
   "./direct": load("direct.ts", {}),
   "./store": store,
   react: hooks,
@@ -95,9 +98,92 @@ assert.deepEqual(
 );
 assert(
   requests.every(
-    (x) => x.op === "upload" && x.description === "Victory / Deadlock",
+    (x) =>
+      x.op === "upload" &&
+      x.channel === "demo" &&
+      x.description === "Victory / Deadlock",
   ),
 );
 console.log(
   "Share buttons each sent one simulated request. Options inherited defaults without sending.",
+);
+
+async function channelSettings() {
+  state.p.folders = [];
+  state.p.provider = "YouTube";
+  state.channels.profiles.push({
+    id: "other",
+    name: "Other channel",
+    image: "https://yt3.ggpht.com/demo",
+  });
+  const { Settings } = load("settings.tsx", {
+    "./store": {
+      ...store,
+      update: (v) => Object.assign(state, v),
+      call: async (op, a) => {
+        assert.equal(op, "select_channel");
+        return { ...state.channels, selected: a.id };
+      },
+    },
+    "./model": { sorts: [] },
+    react: hooks,
+    "react/jsx-runtime": require("react/jsx-runtime"),
+  });
+  slots = [];
+  cursor = 0;
+  const nodes = walk(Settings());
+  assert(
+    nodes.some(
+      (n) =>
+        n.type === "img" && n.props.src === state.channels.profiles[1].image,
+    ),
+  );
+  assert(
+    nodes.some(
+      (n) =>
+        Array.isArray(n.props.children) &&
+        n.props.children.includes("Other channel"),
+    ),
+  );
+  await nodes.find((n) => n.props.children === "Use channel").props.onClick();
+  assert.equal(state.channels.selected, "other");
+  open("Upload privately");
+  assert.equal(requests.at(-1).channel, "other");
+  console.log(
+    "Two connected profiles, avatar, channel selector and preferred destination passed.",
+  );
+}
+channelSettings().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
+
+async function versionCheck() {
+  let count = 0;
+  const { About } = load("about.tsx", {
+    react: hooks,
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "./store": {
+      ...store,
+      call: async (op, args) => {
+        assert.equal(op, "check_version");
+        assert.equal(args.open, false);
+        count++;
+        return { tag: "v1.0.0", newer: false };
+      },
+    },
+  });
+  slots = [];
+  cursor = 0;
+  await walk(About())
+    .find((x) => x.props.children === "Check for updates")
+    .props.onClick();
+  assert.equal(count, 1);
+  console.log("Read-only version check passed");
+}
+setImmediate(() =>
+  versionCheck().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  }),
 );

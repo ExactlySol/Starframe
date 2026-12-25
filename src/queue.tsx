@@ -15,12 +15,39 @@ type Job = Entry & {
   progress: number;
   message: string;
 };
-let jobs: Job[] = [],
-  paused = false,
+const recoveryKey = "starframe.pendingExports";
+function recover(): Job[] {
+  try {
+    return JSON.parse(localStorage.getItem(recoveryKey) || "[]")
+      .filter((j: Job) => j.op === "export" || j.op === "sequence")
+      .map((j: Job) => ({
+        ...j,
+        status: "Waiting",
+        progress: 0,
+        message:
+          "Recovered after interruption. Check for an existing output before restarting.",
+      }));
+  } catch {
+    return [];
+  }
+}
+let jobs: Job[] = recover(),
+  paused = jobs.length > 0,
   active: Job | undefined,
   revision = 0;
 const listeners = new Set<() => void>();
-function refresh() {
+function refresh(persist = true) {
+  if (persist)
+    try {
+      localStorage.setItem(
+        recoveryKey,
+        JSON.stringify(
+          jobs.filter((j) => j.status === "Encoding" || j.status === "Waiting"),
+        ),
+      );
+    } catch {
+      toast("Unable to save export queue for recovery.");
+    }
   revision++;
   listeners.forEach((f) => f());
 }
@@ -60,7 +87,7 @@ async function run() {
   try {
     off = await listen<number>("progress", (e) => {
       job.progress = e.payload;
-      refresh();
+      refresh(false);
     });
     const args = { ...job.args };
     if (job.op === "export" && !args.end)
@@ -106,7 +133,7 @@ export function QueueButton() {
   return (
     <>
       <button onClick={() => O(true)}>
-        Export queue ·{" "}
+        {paused ? "Paused queue" : "Export queue"} ·{" "}
         {
           jobs.filter((j) =>
             ["Encoding", "Waiting", "Cancelling"].includes(j.status),

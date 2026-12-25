@@ -33,6 +33,11 @@ let state = {
   ready: false,
   failure: "",
   recoverable: false,
+  channels: {
+    legacy: false,
+    profiles: [] as { id: string; name: string; image: string }[],
+    selected: "",
+  },
   connected: false,
   scanning: false,
   message: "",
@@ -415,7 +420,11 @@ export async function boot() {
     update({ failure: init.failure, recoverable: init.recoverable });
     return;
   }
-  const p = { ...defaults, ...init.prefs };
+  const p = {
+    ...defaults,
+    ...init.prefs,
+    editorKeys: { ...defaults.editorKeys, ...init.prefs.editorKeys },
+  };
   const safety = sessionStorage.getItem("restored");
   if (safety) {
     sessionStorage.removeItem("restored");
@@ -429,9 +438,30 @@ export async function boot() {
   update({
     ready: true,
     p,
-    connected: init.connected,
+    channels: init.channels ?? state.channels,
+    connected: !!init.channels?.selected,
     clips: [...index.values()],
   });
+  if (p.checkUpdates && !p.offlineMode) {
+    const last = Number(localStorage.getItem("lastUpdateCheck") || 0);
+    if (Date.now() - last > 86400000)
+      call("check_version", { install: p.autoInstall })
+        .then((r) => {
+          localStorage.setItem("lastUpdateCheck", String(Date.now()));
+          if (r.started)
+            toast("Verified installer opened. Review the license to continue.");
+          else if (r.newer)
+            toast(
+              "Starframe " + r.tag + " available. Open Settings to review.",
+            );
+        })
+        .catch(() => {
+          if (p.autoInstall)
+            toast(
+              "Could not verify a new installer. Check Settings for updates.",
+            );
+        });
+  }
   if (p.remember && p.width && p.height)
     await win.setSize(
       new LogicalSize(

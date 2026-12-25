@@ -1,3 +1,5 @@
+import { queueUpload } from "./uploads";
+import { defaults } from "./model";
 import { Poster, Ruler } from "./editor";
 import { Film, SlidersHorizontal, AudioLines } from "lucide-react";
 import { enqueue, encoding, QueueButton } from "./queue";
@@ -43,6 +45,7 @@ import {
   isWatching,
   pause,
   useData,
+  update,
   ask,
   toast,
   copy,
@@ -211,7 +214,7 @@ function Progress({ cancel = false }: { cancel?: boolean }) {
   );
 }
 export function Share({ c, close }: { c: Clip; close: () => void }) {
-  const { p, connected } = useData();
+  const { p, connected, channels } = useData();
   const [mode, set] = useState("");
   if (p.offlineMode)
     return (
@@ -258,6 +261,13 @@ export function Share({ c, close }: { c: Clip; close: () => void }) {
       {p.nativeYoutube && p.provider !== "ShareX" && (
         <>
           {connected && (
+            <strong>
+              YouTube ·{" "}
+              {channels.profiles.find((x) => x.id === channels.selected)?.name}{" "}
+              · {channels.selected}
+            </strong>
+          )}
+          {connected && (
             <>
               <button onClick={() => set("private")}>
                 <CloudUpload /> Upload privately to YouTube
@@ -266,8 +276,8 @@ export function Share({ c, close }: { c: Clip; close: () => void }) {
                 <CloudUpload /> Upload unlisted to YouTube
               </button>
               <small>
-                Both buttons upload immediately. Anyone with an unlisted link
-                can watch. Check your connected channel before sharing.
+                Both buttons queue the clip immediately. Anyone with an unlisted
+                link can watch. Check your connected channel before sharing.
               </small>
             </>
           )}
@@ -288,7 +298,7 @@ function Upload({
   close: () => void;
   quick?: "private" | "unlisted";
 }) {
-  const { connected, p } = useData(),
+  const { connected, p, channels } = useData(),
     [privacy, S] = useState<string>(quick ?? initialPrivacy(p.uploadPrivacy)),
     [title, T] = useState(c.title),
     [description, D] = useState(() => describe(c, p.descriptionTemplate)),
@@ -296,42 +306,38 @@ function Upload({
     [thumbnail, H] = useState(""),
     [working, W] = useState(!!quick && connected),
     [link, L] = useState(c.link || ""),
-    [complete, Done] = useState(false),
     [error, ErrorMessage] = useState(""),
     started = useRef(false),
     [setup, Setup] = useState(!connected);
   async function send(direct: boolean) {
-    if (!connected || data().busy) {
+    if (!connected || !channels.selected) {
       W(false);
       ErrorMessage("Finish the active transfer first.");
       return;
     }
     W(true);
-    pause({ busy: true });
+
     ErrorMessage("");
     try {
-      const r =
-        direct && quick
-          ? await quickUpload(c, call, quick, description)
-          : await call("upload", {
-              id: c.id,
-              privacy,
-              title,
-              description,
-              thumbnail,
-              tags: split(tags),
-              confirmed: true,
-            });
-      put(r.clip);
-      L(r.clip.link);
-      S(r.privacy || "visibility unconfirmed");
-      Done(true);
-      if (r.warning) toast(r.warning);
+      const enqueue = (op: string, args: Record<string, unknown>) =>
+        queueUpload(op, { ...args, channel: channels.selected });
+      if (direct && quick) await quickUpload(c, enqueue, quick, description);
+      else
+        await enqueue("upload", {
+          id: c.id,
+          privacy,
+          title,
+          description,
+          thumbnail,
+          tags: split(tags),
+          confirmed: true,
+        });
+      toast("Queued for YouTube. Open Uploads to manage transfers.");
+      close();
     } catch (e) {
       ErrorMessage(String(e));
     } finally {
       W(false);
-      pause({ busy: false });
     }
   }
   // Only an explicit quick-action click from a connected session may send.
@@ -350,25 +356,26 @@ function Upload({
         }}
       />
     );
-  if (complete)
-    return (
-      <Modal title="Uploaded to YouTube" close={close}>
-        <p>
-          {title} · {privacy}
-        </p>
-        <input readOnly value={link} onFocus={(e) => e.target.select()} />
-        <div className="row">
-          <button className="primary" onClick={() => copy(link)}>
-            <Copy /> Copy link
-          </button>
-          <button onClick={() => call("browser", { url: link })}>
-            Open video
-          </button>
-        </div>
-      </Modal>
-    );
   return (
     <Modal title="Upload to YouTube" close={working ? undefined : close}>
+      <label>
+        Upload channel
+        <select
+          disabled={working}
+          value={channels.selected}
+          onChange={async (e) =>
+            update({
+              channels: await call("select_channel", { id: e.target.value }),
+            })
+          }
+        >
+          {channels.profiles.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name} · {x.id}
+            </option>
+          ))}
+        </select>
+      </label>
       {working ? (
         <>
           <b className="ell">{title}</b>
@@ -893,6 +900,19 @@ export function Player({
     if (video.current?.readyState) video.current.currentTime = t;
     T(t);
   }
+  useEffect(() => {
+    if (!editing || !duration || range[1] <= range[0]) return;
+    const key = "starframe.trimRecovery";
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({ id: c.id, stamp: c.stamp, range }),
+      );
+    } catch {}
+    return () => {
+      localStorage.removeItem(key);
+    };
+  }, [editing, c.id, c.stamp, range, duration]);
   function change(pair: Pair, save = true) {
     if (pair[0] < 0 || pair[1] > duration || pair[0] >= pair[1]) return;
     if (!save) video.current?.pause();
@@ -965,20 +985,21 @@ export function Player({
         )
       )
         return;
-      const k = e.key.toLowerCase();
+      const keys = editing ? data().p.editorKeys : defaults.editorKeys;
+      const k = (e.ctrlKey ? "ctrl+" : "") + e.key.toLowerCase();
       if (k === "escape") {
         if (document.fullscreenElement) return;
         editing ? Edit(false) : close();
-      } else if (k === " ") play();
-      else if (k === "arrowleft" || k === "arrowright")
+      } else if (k === keys.play) play();
+      else if (k === keys.back || k === keys.forward)
         seek(
           time +
-            (k === "arrowleft" ? -1 : 1) * (e.shiftKey ? 1 / (c.fps || 30) : 5),
+            (k === keys.back ? -1 : 1) * (e.shiftKey ? 1 / (c.fps || 30) : 5),
         );
-      else if (editing && k === "i") change([time, range[1]]);
-      else if (editing && k === "o") change([range[0], time]);
-      else if (editing && e.ctrlKey && k === "z") step(-1);
-      else if (editing && e.ctrlKey && k === "y") step(1);
+      else if (editing && k === keys.start) change([time, range[1]]);
+      else if (editing && k === keys.end) change([range[0], time]);
+      else if (editing && k === keys.undo) step(-1);
+      else if (editing && k === keys.redo) step(1);
       else return;
       e.preventDefault();
     };
@@ -1305,12 +1326,18 @@ export function Player({
                 <Time
                   value={range[0]}
                   set={(n) => change([n, range[1]])}
-                  label="Start · I"
+                  label={
+                    "Start · " +
+                    p.editorKeys.start.replace(" ", "Space").toUpperCase()
+                  }
                 />
                 <Time
                   value={range[1]}
                   set={(n) => change([range[0], n])}
-                  label="End · O"
+                  label={
+                    "End · " +
+                    p.editorKeys.end.replace(" ", "Space").toUpperCase()
+                  }
                 />
               </div>
               <div className="row source">

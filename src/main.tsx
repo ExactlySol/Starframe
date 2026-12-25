@@ -1,3 +1,5 @@
+import { WhatsNew } from "./about";
+import { Uploads } from "./uploads";
 import { Rules, Preview, GameCover } from "./libraryTools";
 import { enqueue, QueueButton } from "./queue";
 import { Sequence, DraftList, createSequence, marker } from "./sequence";
@@ -421,6 +423,26 @@ function App() {
   const [draftId, openDraft] = useState(
     () => localStorage.getItem(marker) || "",
   );
+  const [recovery, setRecovery] = useState<{
+    id: string;
+    range: number[];
+    stamp: number;
+  } | null>(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("starframe.trimRecovery") || "null",
+      );
+    } catch {
+      return null;
+    }
+  });
+  const recoverClip = clips.find(
+    (c) => c.id === recovery?.id && c.stamp === recovery.stamp && !c.offline,
+  );
+  function clearRecovery() {
+    setRecovery(null);
+    localStorage.removeItem("starframe.trimRecovery");
+  }
   const draft = p.sequences.find((d) => d.id === draftId);
   async function sequence(list: Clip[]) {
     close();
@@ -627,6 +649,31 @@ function App() {
         if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
       }}
     >
+      {p.started && !recovery && !draft && !player && !dialog && <WhatsNew />}
+      {recovery && !draft && !player && (
+        <Modal title="Interrupted edit" close={clearRecovery}>
+          <p>
+            {recoverClip
+              ? "Restore the last trim for " + recoverClip.title + "?"
+              : "The original recording has changed or is offline."}
+          </p>
+          <button onClick={clearRecovery}>Discard recovery</button>
+          {recoverClip && (
+            <button
+              className="primary"
+              onClick={() => {
+                const { id, range } = recovery;
+                cuts.current.set(id, [range[0], range[1]]);
+                Project([id]);
+                P({ id, edit: true });
+                setRecovery(null);
+              }}
+            >
+              Restore trim
+            </button>
+          )}
+        </Modal>
+      )}
       {draft ? (
         <Sequence key={draft.id} draft={draft} close={() => openDraft("")} />
       ) : active && player ? (
@@ -777,6 +824,7 @@ function App() {
                 >
                   <RefreshCw />
                 </button>
+                <Uploads />
                 <QueueButton />
                 <button onClick={() => D("Drafts")}>
                   Drafts · {p.sequences.length}

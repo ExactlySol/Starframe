@@ -136,7 +136,30 @@ pub fn video(p: &Path) -> bool {
         "mp4" | "mkv" | "webm" | "mov" | "avi"
     )
 }
+#[test]
+fn rule_priority() {
+    let p = Path::new("Videos/Action/Replay.MP4");
+    let mut prefs = json!({"gameRules":[{"pattern":"play","target":"Game A"},{"folder":true,"pattern":"ACTION","target":"Game B"}]});
+    assert_eq!(game(p, &prefs), "Game A");
+    prefs["gameRules"][0]["pattern"] = json!("");
+    assert_eq!(game(p, &prefs), "Game B");
+}
 fn game(p: &Path, prefs: &Value) -> String {
+    for rule in prefs["gameRules"].as_array().into_iter().flatten() {
+        let pattern = s(rule, "pattern").trim().to_lowercase();
+        let target = s(rule, "target").trim();
+        if pattern.is_empty() || target.is_empty() {
+            continue;
+        }
+        let source = if rule["folder"] == true {
+            p.parent().and_then(Path::to_str)
+        } else {
+            p.file_stem().and_then(|n| n.to_str())
+        };
+        if source.unwrap_or_default().to_lowercase().contains(&pattern) {
+            return prefs["aliases"][target].as_str().unwrap_or(target).into();
+        }
+    }
     for parent in p.ancestors().skip(1) {
         let Some(name) = parent.file_name().and_then(|n| n.to_str()) else {
             continue;

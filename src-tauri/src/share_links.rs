@@ -56,20 +56,80 @@ fn link(text: &str) -> Option<String> {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
     .then(|| format!("https://youtu.be/{id}"))
 }
-fn owner_matches(path: &Path) -> bool {
+fn process_path(pid: u32) -> Option<PathBuf> {
     unsafe {
-        let mut pid = 0;
-        GetWindowThreadProcessId(GetClipboardOwner(), &mut pid);
         let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if h.is_null() {
-            return false;
+            return None;
         }
         let mut buf = [0u16; 2048];
         let mut len = buf.len() as u32;
         let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len) != 0;
         CloseHandle(h);
-        ok && String::from_utf16_lossy(&buf[..len as usize])
+        if !ok {
+            return None;
+        }
+        String::from_utf16(&buf[..len as usize])
+            .ok()
+            .map(PathBuf::from)
+    }
+}
+fn owner_matches(path: &Path) -> bool {
+    let mut pid = 0;
+    unsafe {
+        GetWindowThreadProcessId(GetClipboardOwner(), &mut pid);
+    }
+    process_path(pid).is_some_and(|p| {
+        p.to_string_lossy()
             .eq_ignore_ascii_case(&path.to_string_lossy())
+    })
+}
+pub fn running() -> Result<PathBuf> {
+    use windows_sys::Win32::{Foundation::INVALID_HANDLE_VALUE, System::Diagnostics::ToolHelp::*};
+    let mut paths = std::collections::BTreeSet::new();
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return Err("Cannot read running processes.".into());
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut more = Process32FirstW(snapshot, &mut entry);
+        while more != 0 {
+            let name = &entry.szExeFile;
+            let len = name.iter().position(|x| *x == 0).unwrap_or(name.len());
+            if String::from_utf16_lossy(&name[..len]).eq_ignore_ascii_case("ShareX.exe") {
+                if let Some(path) = process_path(entry.th32ProcessID) {
+                    if path.is_file()
+                        && path
+                            .file_name()
+                            .unwrap_or_default()
+                            .eq_ignore_ascii_case("ShareX.exe")
+                    {
+                        paths.insert(path);
+                    }
+                }
+            }
+            more = Process32NextW(snapshot, &mut entry);
+        }
+        CloseHandle(snapshot);
+    }
+    match paths.len() {
+        0 => Err("Start ShareX first, then try again.".into()),
+        1 => Ok(paths.into_iter().next().unwrap()),
+        _ => {
+            Err("Several ShareX installations are running. Choose the executable manually.".into())
+        }
+    }
+}
+#[test]
+fn process_lookup() {
+    assert_eq!(
+        process_path(std::process::id()).unwrap(),
+        std::env::current_exe().unwrap()
+    );
+    if std::env::var_os("STARFRAME_SHAREX_PATH_CHECK").is_some() {
+        assert!(running().unwrap().is_file());
     }
 }
 pub fn poll(id: &str) -> Result<Value> {

@@ -1,3 +1,13 @@
+# Starframe v1.1.0
+
+- Choose which YouTube channel gets your clip. Starframe checks the channel before it uploads.
+- Resume interrupted uploads and reconnect older accounts without finding your Google setup file again.
+- Match Starframe to the copy of ShareX you have open.
+- Fix out-of-sync audio, save mixer settings and choose your own editing shortcuts.
+- Sort new clips by game using rules for file and folder names.
+- Recover an interrupted trim or restart a paused export queue.
+- Turn on update notifications or let Starframe download and verify updates before opening setup.
+
 # Starframe v1.0.0
 
 First public release for Windows 10 and 11 x64.

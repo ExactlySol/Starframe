@@ -1,7 +1,7 @@
 {
   "name": "starframe",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "build": "tsc && vite build",
     "tauri": "tauri",

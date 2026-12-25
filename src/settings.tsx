@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { defaults } from "./model";
 import { About } from "./about";
 import { Dashboard } from "./libraryTools";
 import { Themes, Layout } from "./custom";
@@ -143,8 +144,9 @@ function Backups() {
   );
 }
 export function Settings() {
-  const { p, clips, connected } = useData(),
-    [connecting, set] = useState(false);
+  const { p, clips, connected, channels } = useData(),
+    [connecting, set] = useState(false),
+    [reconnecting, reconnect] = useState(false);
   const change = async (k: keyof Pref, v: any) => {
     await pref({
       [k]: v,
@@ -317,6 +319,26 @@ export function Settings() {
         >
           Test ShareX path
         </button>
+        <button
+          onClick={async () => {
+            const path = await call<string>("running_sharex");
+            if (path.toLowerCase() === p.sharex.toLowerCase())
+              return toast(
+                "Starframe already uses the running copy of ShareX.",
+              );
+            if (
+              await ask(
+                "Use the running ShareX executable for future uploads? Only choose a copy you trust.\n\n" +
+                  path,
+              )
+            ) {
+              await pref({ sharex: path }, true);
+              toast("ShareX path updated. No file was sent.");
+            }
+          }}
+        >
+          Use running ShareX
+        </button>
         {p.nativeYoutube && (
           <>
             <h2>YouTube</h2>
@@ -347,26 +369,100 @@ export function Settings() {
               for no description.
             </small>
             <p>
-              {connected
-                ? "Connected. Choose Share on a clip to upload it."
-                : "Connect once, then choose Share on a clip. No browser needed for uploads."}
+              Connect each channel separately. Reconnect older sign-ins to
+              verify the destination.
             </p>
+            {(channels.legacy || connected) && (
+              <div>
+                {channels.legacy && (
+                  <p>
+                    Your previous sign-in cannot verify the destination.
+                    Reconnect and grant both permissions before uploading.
+                  </p>
+                )}
+                {reconnecting ? (
+                  <button onClick={() => call("cancel_connect")}>
+                    Cancel sign-in
+                  </button>
+                ) : (
+                  <button
+                    disabled={p.offlineMode || connecting}
+                    onClick={async () => {
+                      reconnect(true);
+                      try {
+                        await call("connect", { path: "" });
+                        const next = await call("accounts");
+                        update({ channels: next, connected: !!next.selected });
+                        toast(
+                          "Connected. Confirm the channel name and ID before uploading.",
+                        );
+                      } catch (e) {
+                        toast(String(e));
+                      } finally {
+                        reconnect(false);
+                      }
+                    }}
+                  >
+                    Reconnect with saved Google setup
+                  </button>
+                )}
+              </div>
+            )}
+            {channels.profiles.map((profile) => (
+              <div className="row" key={profile.id}>
+                {profile.image && !p.offlineMode && (
+                  <img
+                    referrerPolicy="no-referrer"
+                    src={profile.image}
+                    width={36}
+                    height={36}
+                    alt=""
+                    style={{ borderRadius: "50%" }}
+                  />
+                )}
+                <div className="grow">
+                  {profile.name}
+                  <br />
+                  <small>{profile.id}</small>
+                </div>
+                <button
+                  disabled={channels.selected === profile.id}
+                  onClick={async () =>
+                    update({
+                      channels: await call("select_channel", {
+                        id: profile.id,
+                      }),
+                      connected: true,
+                    })
+                  }
+                >
+                  {channels.selected === profile.id
+                    ? "Preferred"
+                    : "Use channel"}
+                </button>
+                <button
+                  onClick={async () => {
+                    if (
+                      await ask("Disconnect " + profile.name + " from this PC?")
+                    ) {
+                      const next = await call("disconnect", { id: profile.id });
+                      update({ channels: next, connected: !!next.selected });
+                    }
+                  }}
+                >
+                  Disconnect
+                </button>
+              </div>
+            ))}
             <button
               className="soft"
-              onClick={async () => {
-                if (!connected) {
-                  if (p.offlineMode)
-                    return toast("Turn off offline mode to connect.");
-                  set(true);
-                  return;
-                }
-                if (await ask("Remove the YouTube connection from this PC?")) {
-                  await call("disconnect");
-                  update({ connected: false });
-                }
-              }}
+              onClick={() =>
+                p.offlineMode
+                  ? toast("Turn off offline mode to connect.")
+                  : set(true)
+              }
             >
-              {connected ? "Disconnect YouTube" : "Connect YouTube"}
+              {connected ? "Add YouTube channel" : "Connect YouTube"}
             </button>
             {connecting && <YouTubeSetup close={() => set(false)} />}
           </>
@@ -386,7 +482,149 @@ export function Settings() {
       <Themes />
       <Layout />
       <Backups />
+      <EditingPreferences />
       <About />
     </section>
+  );
+}
+
+function EditingPreferences() {
+  const {
+    p: { gameRules, editorKeys, mixerDefaults },
+  } = useData();
+  const [pattern, setPattern] = useState(""),
+    [target, setTarget] = useState(""),
+    [folder, setFolder] = useState(false);
+  const labels = {
+    play: "Play or pause",
+    back: "Seek backward",
+    forward: "Seek forward",
+    start: "Set start",
+    end: "Set end",
+    undo: "Undo",
+    redo: "Redo",
+  };
+  return (
+    <>
+      <div className="panel">
+        <h2>Game identification rules</h2>
+        <p>
+          New clips use the first matching rule. Matches ignore capitalization.
+          Existing assignments stay unchanged.
+        </p>
+        {gameRules.map((r, i) => (
+          <div className="row" key={i}>
+            <span className="grow">
+              {r.folder ? "Folder path" : "Filename"} contains “{r.pattern}” →{" "}
+              {r.target}
+            </span>
+            <button
+              disabled={!i}
+              onClick={() => {
+                const a = gameRules.slice();
+                a.splice(i - 1, 0, ...a.splice(i, 1));
+                pref({ gameRules: a });
+              }}
+            >
+              Move up
+            </button>
+            <button
+              onClick={() =>
+                pref({ gameRules: gameRules.filter((_, j) => i !== j) })
+              }
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        <form
+          className="row"
+          style={{ flexWrap: "wrap" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!pattern.trim() || !target.trim()) return;
+            pref({
+              gameRules: [
+                ...gameRules,
+                { pattern: pattern.trim(), target: target.trim(), folder },
+              ],
+            });
+            setPattern("");
+            setTarget("");
+          }}
+        >
+          <select
+            aria-label="Match source"
+            value={Number(folder)}
+            onChange={(e) => setFolder(e.target.value === "1")}
+          >
+            <option value={0}>Filename</option>
+            <option value={1}>Folder path</option>
+          </select>
+          <input
+            placeholder="Contains"
+            required
+            maxLength={200}
+            value={pattern}
+            onChange={(e) => setPattern(e.target.value)}
+          />
+          <input
+            placeholder="Assign game"
+            required
+            maxLength={80}
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          />
+          <button>Add rule</button>
+        </form>
+      </div>
+      <div className="panel">
+        <h2>Editor shortcuts</h2>
+        <p>
+          Select a field and press a letter, number, arrow or space, optionally
+          with Ctrl. Shift with a seek key moves one frame.
+        </p>
+        {(Object.keys(labels) as (keyof typeof labels)[]).map((id) => (
+          <label key={id} className="row">
+            <span className="grow">{labels[id]}</span>
+            <input
+              readOnly
+              value={editorKeys[id].replace(" ", "Space").toUpperCase()}
+              onKeyDown={(e) => {
+                if (
+                  e.altKey ||
+                  e.metaKey ||
+                  e.shiftKey ||
+                  !/^([a-z0-9 ]|arrow(up|down|left|right))$/i.test(e.key)
+                )
+                  return;
+                e.preventDefault();
+                const key = (e.ctrlKey ? "ctrl+" : "") + e.key.toLowerCase();
+                if (Object.values(editorKeys).includes(key))
+                  return toast("Shortcut already assigned");
+                pref({ editorKeys: { ...editorKeys, [id]: key } });
+              }}
+            />
+          </label>
+        ))}
+        <button onClick={() => pref({ editorKeys: defaults.editorKeys })}>
+          Reset shortcuts
+        </button>
+        <h2>Default audio mixer</h2>
+        <p>
+          {mixerDefaults.length
+            ? mixerDefaults.length + " track defaults saved"
+            : "No custom defaults"}
+          . Save a mix from the editor to apply it by track number to clips
+          without a saved mix.
+        </p>
+        <button
+          disabled={!mixerDefaults.length}
+          onClick={() => pref({ mixerDefaults: [] })}
+        >
+          Reset mixer defaults
+        </button>
+      </div>
+    </>
   );
 }

@@ -5,6 +5,7 @@ export type Track = {
   channels: number;
 };
 export type Channel = Track & {
+  offsetMs?: number;
   gain: number;
   mute: boolean;
   solo: boolean;
@@ -117,9 +118,25 @@ export const defaults = {
   folders: [] as string[],
   games: [] as string[],
   collections: [] as string[],
+  gameRules: [] as { pattern: string; target: string; folder: boolean }[],
+  editorKeys: {
+    play: " ",
+    back: "arrowleft",
+    forward: "arrowright",
+    start: "i",
+    end: "o",
+    undo: "ctrl+z",
+    redo: "ctrl+y",
+  },
+  mixerDefaults: [] as Pick<
+    Channel,
+    "gain" | "enabled" | "mute" | "solo" | "offsetMs"
+  >[],
   aliases: {} as Record<string, string>,
   icons: {} as Record<string, string>,
   art: {} as Record<string, string>,
+  checkUpdates: false,
+  autoInstall: false,
   offlineMode: false,
   provider: "Ask every time",
   nativeYoutube: true,

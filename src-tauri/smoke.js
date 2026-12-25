@@ -5,7 +5,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (test) => {
     for (let i = 0; i < 160; i++) {
-      if (test()) return;
+      if (await test()) return;
       await wait(100);
     }
     throw Error(
@@ -75,6 +75,16 @@ window.addEventListener("DOMContentLoaded", async () => {
   window.addEventListener("error", (e) => report(String(e.message)));
   try {
     await report("started");
+    if (localStorage.getItem("starframe.releaseSeen") !== "Starframe v1.1.0") {
+      await until(() =>
+        document
+          .querySelector(".modal")
+          ?.innerText.includes("Starframe v1.1.0"),
+      );
+      Array.from(document.querySelectorAll(".modal button"))
+        .find((b) => b.innerText === "Got it")
+        .click();
+    }
     if ((await call("init")).prefs.sequenceTest) {
       const q = (s) => document.querySelector(s);
       const buttons = (text) =>
@@ -495,8 +505,22 @@ window.addEventListener("DOMContentLoaded", async () => {
       one('.modal [title="Close"]').click();
       await until(() => !one(".modal"));
       await report("storage dashboard passed");
+      const shortcut = one('.settings input[readonly][value="I"]');
+      check(!!shortcut, "trim shortcut field");
+      shortcut.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "j", bubbles: true }),
+      );
+      await until(
+        async () => (await call("init")).prefs.editorKeys?.start === "j",
+      );
+      clickText(".settings button", "Reset shortcuts");
+      await until(
+        async () => (await call("init")).prefs.editorKeys?.start === "i",
+      );
+      await report("shortcut persistence passed");
       for (const [label, needle] of [
-        ["What's new", "First public release"],
+        ["What's new", "Starframe v1.1.0"],
+        ["Starframe license", "Starframe Personal Use License"],
         ["Terms of Use", "Limitation of liability"],
         ["Privacy policy", "YouTube API Services"],
         ["Third-party licenses", "FFmpeg"],
@@ -672,6 +696,28 @@ window.addEventListener("DOMContentLoaded", async () => {
     );
     v.pause();
     await report("eight-second boundary passed");
+    check(
+      !!localStorage.getItem("starframe.trimRecovery"),
+      "trim recovery saved",
+    );
+    const sync = one('.track input[type="number"]');
+    const offset = (n) => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set.call(sync, String(n));
+      sync.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    offset(150);
+    await until(() => sync.value === "150");
+    clickText(".mixer button", "Save defaults");
+    await until(
+      async () =>
+        (await call("init")).prefs.mixerDefaults?.[0]?.offsetMs === 150,
+    );
+    offset(0);
+    await until(() => sync.value === "0");
+    await report("audio sync and defaults passed");
     timestamp(0, "1");
     await until(() => one(".seek input").max === "13");
     timestamp(1, "4");

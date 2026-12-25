@@ -1,23 +1,126 @@
+import { call, useData, pref } from "./store";
+import license from "../LICENSE.txt?raw";
 import { useState } from "react";
 import { Modal } from "./ui";
 import changes from "../CHANGELOG.md?raw";
 import terms from "../TERMS.md?raw";
 import privacy from "../PRIVACY.md?raw";
 import notices from "../NOTICES.txt?raw";
+const [releaseTitle, ...releaseItems] = changes
+  .split(/^# /m)[1]
+  .trim()
+  .split(/\r?\n/)
+  .filter(Boolean);
+const seenRelease = "starframe.releaseSeen";
+export function WhatsNew() {
+  const [show, setShow] = useState(
+    () => localStorage.getItem(seenRelease) !== releaseTitle,
+  );
+  if (!show) return null;
+  function done() {
+    setShow(false);
+    try {
+      localStorage.setItem(seenRelease, releaseTitle);
+    } catch {}
+  }
+  return (
+    <Modal title="What’s new" close={done}>
+      <strong style={{ color: "var(--accent)" }}>{releaseTitle}</strong>
+      <ul
+        style={{
+          lineHeight: 1.5,
+          paddingLeft: 20,
+          overflowY: "auto",
+          maxHeight: "45vh",
+        }}
+      >
+        {releaseItems.map((x) => (
+          <li key={x} style={{ marginBottom: 10 }}>
+            {x.replace(/^- /, "")}
+          </li>
+        ))}
+      </ul>
+      <div className="row">
+        <small className="grow">Find all release notes in Settings.</small>
+        <button className="primary" onClick={done}>
+          Got it
+        </button>
+      </div>
+    </Modal>
+  );
+}
 const pages = {
   "What's new": changes,
+  "Starframe license": license,
   "Terms of Use": terms,
   "Privacy policy": privacy,
   "Third-party licenses": notices,
 };
 export function About() {
+  const { p } = useData();
+  const [checking, setChecking] = useState(false),
+    [result, setResult] = useState(""),
+    [newer, available] = useState(false);
+  async function check(open = false) {
+    setChecking(true);
+    try {
+      const r = await call("check_version", { open });
+      available(r.newer);
+      setResult(
+        r.newer
+          ? r.tag + " available"
+          : "No newer release available. Latest release · " + r.tag,
+      );
+    } catch {
+      setResult("Could not check releases. Try again later.");
+    } finally {
+      setChecking(false);
+    }
+  }
   const [page, open] = useState<keyof typeof pages | null>(null);
   const [search, filter] = useState("");
   return (
     <div className="panel">
+      <h2>Application updates</h2>
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={p.checkUpdates}
+          onChange={() =>
+            pref({ checkUpdates: !p.checkUpdates, autoInstall: false })
+          }
+        />
+        Check for a newer release at startup, at most once a day
+      </label>
+      <label className="row">
+        <input
+          type="checkbox"
+          disabled={!p.checkUpdates}
+          checked={p.checkUpdates && p.autoInstall}
+          onChange={() => pref({ autoInstall: !p.autoInstall })}
+        />
+        Automatically download verified updates and open setup
+      </label>
+      <p>
+        Setup asks you to accept the license. Unsigned or mismatched updates are
+        blocked.
+      </p>
+      <button disabled={checking || p.offlineMode} onClick={() => check()}>
+        {checking ? "Checking…" : "Check for updates"}
+      </button>
+      {newer && (
+        <button
+          disabled={checking || p.offlineMode}
+          onClick={() => check(true)}
+        >
+          View release
+        </button>
+      )}
+      <p role="status">{p.offlineMode ? "Offline mode is on" : result}</p>
       <h2>Legal &amp; Licenses</h2>
       <p>
-        Starframe v1.0.0 · Free, non-commercial project · License pending review
+        {releaseTitle} · Free, non-commercial project · Personal use only · No
+        redistribution
       </p>
       <div className="row" style={{ flexWrap: "wrap" }}>
         {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
@@ -78,7 +181,7 @@ export function About() {
                       </details>
                     );
                   })
-              : pages[page].replace(/^# /, "")}
+              : pages[page].replace(/^# /gm, "")}
           </div>
         </Modal>
       )}

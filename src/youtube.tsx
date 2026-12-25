@@ -4,7 +4,8 @@ import { call, copy, pick, toast, update } from "./store";
 import { Modal } from "./ui";
 
 type Client = { path: string; project: string };
-const scope = "https://www.googleapis.com/auth/youtube.upload";
+const scope =
+  "https://www.googleapis.com/auth/youtube.upload\nhttps://www.googleapis.com/auth/youtube.readonly";
 const pages = [
   {
     name: "Create a Google Cloud project",
@@ -50,7 +51,7 @@ const pages = [
     action: "Open Data Access",
     instructions: [
       "Copy the permission below, then open Data Access.",
-      "Click Add or remove scopes. Under Manually add scopes, paste the full address with Ctrl+V.",
+      "Click Add or remove scopes. Under Manually add scopes, paste both addresses with Ctrl+V.",
       "Click Add to table, then Update and Save.",
     ],
     permission: true,
@@ -69,7 +70,7 @@ const pages = [
     name: "Connect your channel",
     instructions: [
       "Click Find download and check that the file belongs to your Starframe project.",
-      "Click Sign in with Google. Choose the account you added as a test user and review the upload permission.",
+      "Click Sign in with Google. Choose the account you added as a test user and choose your intended channel (including a Brand Account), and allow both permissions. If Google blocks access, verify the test Gmail belongs to this exact client project.",
     ],
   },
 ];
@@ -116,9 +117,13 @@ export function YouTubeSetup({ close }: { close: () => void }) {
     E("");
     try {
       await call("connect", { path: chosen.path });
-      update({ connected: true });
+      const channels = await call("accounts");
+      update({ channels, connected: !!channels.selected });
       close();
-      toast("YouTube connected");
+      const account = channels.profiles.find(
+        (x: { id: string }) => x.id === channels.selected,
+      );
+      toast("Connected to " + account.name + " · " + account.id);
     } catch (e) {
       E(String(e));
     } finally {
@@ -133,6 +138,12 @@ export function YouTubeSetup({ close }: { close: () => void }) {
             Finish signing in with Google in your browser, then return here. No
             video will be uploaded.
           </p>
+          {chosen?.project && (
+            <p>
+              Blocked by Google? Check that your managing Gmail is listed under
+              Audience in {chosen.project}. Cancel here to open that project.
+            </p>
+          )}
           <button onClick={() => call("cancel_connect")}>Cancel sign-in</button>
         </>
       ) : (
@@ -162,7 +173,7 @@ export function YouTubeSetup({ close }: { close: () => void }) {
           </div>
           {current.permission && (
             <button className="soft" onClick={() => copy(scope)}>
-              <Copy /> Copy full upload permission
+              <Copy /> Copy upload and channel permissions
             </button>
           )}
           {current.page ? (
@@ -206,6 +217,43 @@ export function YouTubeSetup({ close }: { close: () => void }) {
                     {chosen.path.split("\\").pop()}
                   </span>
                 </div>
+              )}
+              {chosen?.project && (
+                <details>
+                  <summary>
+                    Using a Brand Account or seeing Access blocked?
+                  </summary>
+                  <p>
+                    Use the Gmail that manages the Brand Account. For a project
+                    in Testing, add that Gmail as a test user in this exact
+                    project. Save both permissions in Data Access. Then sign in
+                    again and choose the intended YouTube channel.
+                  </p>
+                  <button
+                    onClick={() =>
+                      cloud(
+                        "auth/audience?project=" +
+                          encodeURIComponent(chosen.project),
+                      )
+                    }
+                  >
+                    Check test users in {chosen.project}
+                  </button>
+                  <button
+                    onClick={() =>
+                      cloud(
+                        "auth/scopes?project=" +
+                          encodeURIComponent(chosen.project),
+                      )
+                    }
+                  >
+                    Check permissions
+                  </button>
+                  <p>
+                    Confirm the channel name and ID in Settings before
+                    uploading. Connecting alone sends no videos.
+                  </p>
+                </details>
               )}
               {error && <p role="alert">{error}</p>}
               <small>

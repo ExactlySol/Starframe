@@ -1,6 +1,6 @@
 {
   "productName": "Starframe",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "local.starframe.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -25,11 +25,12 @@
         "enable": true,
         "scope": []
       },
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' http://asset.localhost data:; media-src http://127.0.0.1:*; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' https://yt3.ggpht.com https://yt3.googleusercontent.com http://asset.localhost data:; media-src http://127.0.0.1:*; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {
     "active": true,
+    "licenseFile": "../LICENSE.txt",
     "targets": [
       "nsis"
     ],
@@ -39,6 +40,7 @@
     "resources": {
       "../tools/ffmpeg.exe": "ffmpeg.exe",
       "../tools/ffprobe.exe": "ffprobe.exe",
+      "../LICENSE.txt": "Starframe-License.txt",
       "../tools/LICENSE": "FFmpeg-LICENSE.txt"
     },
     "windows": {

@@ -1,0 +1,12 @@
+const ts = require("typescript"),fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict");
+const state = new Map(),version=require("../package.json").version;
+const mod={};
+const js=ts.transpileModule(fs.readFileSync("src/about.tsx","utf8"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+vm.runInNewContext(js,{exports:mod,localStorage:{getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)},require:n=>n==="react"?{useState:v=>[typeof v==="function"?v():v,()=>{}]}:n==="react/jsx-runtime"?require(n):n.endsWith("?raw")?{default:fs.readFileSync("src/"+n.slice(0,-4),"utf8")}:{}});
+const first=mod.WhatsNew();
+assert(JSON.stringify(first.props.children).includes("Starframe v"+version));
+assert(JSON.stringify(first.props.children).includes("YouTube"));
+assert(!JSON.stringify(first.props.children).includes("First public release"));
+first.props.close();assert.equal(mod.WhatsNew(),null);
+state.set("starframe.releaseSeen","old");assert(mod.WhatsNew());
+console.log("New version opens, current release only, dismissal persists.");

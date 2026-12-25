@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Channel, Clip } from "./model";
-import { call, put, toast } from "./store";
+import { call, put, toast, data, pref } from "./store";
 import { Range } from "./ui";
 
 export function audible(t: Channel, mix: Channel[]) {
@@ -18,7 +18,7 @@ function channels(c: Clip): Channel[] {
     mute: false,
     solo: false,
     enabled: true,
-    ...c.mix?.[i],
+    ...(c.mix?.[i] ?? data().p.mixerDefaults.at(i) ?? {}),
     index: i,
   }));
 }
@@ -39,6 +39,7 @@ class Monitor {
   constructor(
     public id: string,
     public count: number,
+    public offsets: number[],
     public video: HTMLVideoElement,
   ) {
     this.master.connect(this.ctx.destination);
@@ -79,7 +80,12 @@ class Monitor {
     for (let first = 0; first < this.count; first += 8) {
       if (epoch !== this.epoch) return [];
       const raw = new Int16Array(
-        await invoke<ArrayBuffer>("pcm", { id: this.id, start, first }),
+        await invoke<ArrayBuffer>("pcm", {
+          id: this.id,
+          start,
+          first,
+          offsets: this.offsets,
+        }),
       );
       const n = Math.min(this.count - first, 8);
       for (let i = 0; i < n; i++) {
@@ -205,7 +211,12 @@ export function useMixer(
   useEffect(() => {
     const v = video.current!;
     if (!editing || !mix.length) return;
-    const m = new Monitor(c.id, mix.length, v);
+    const m = new Monitor(
+      c.id,
+      mix.length,
+      mix.map((t) => t.offsetMs ?? 0),
+      v,
+    );
     if (v.paused) m.ctx.suspend();
     monitor.current = m;
     v.muted = true;
@@ -238,7 +249,7 @@ export function useMixer(
       monitor.current = null;
       v.muted = false;
     };
-  }, [editing, mix.length, c.id]);
+  }, [editing, mix.length, c.id, mix.map((t) => t.offsetMs ?? 0).join()]);
   useEffect(() => {
     monitor.current?.apply(mix, level);
   }, [mix, level]);
@@ -289,6 +300,27 @@ export function useMixer(
       <div className="mixer">
         <div className="row">
           <h2 className="grow">Audio mixer</h2>
+          <button
+            disabled={!mix.length}
+            onClick={() =>
+              pref(
+                {
+                  mixerDefaults: mix.map(
+                    ({ gain, enabled, solo, mute, offsetMs }) => ({
+                      gain,
+                      enabled,
+                      solo,
+                      mute,
+                      offsetMs,
+                    }),
+                  ),
+                },
+                true,
+              ).then(() => toast("Mixer defaults saved by track number"))
+            }
+          >
+            Save defaults
+          </button>
           <small>{c.tracks ? mix.length + " tracks" : "Reading…"}</small>
         </div>
         {mix.map((t, i) => (
@@ -334,6 +366,26 @@ export function useMixer(
               />
               <small>{Math.round(t.gain * 100)}%</small>
             </div>
+            <label className="row">
+              Sync (ms)
+              <input
+                type="number"
+                min={-2000}
+                max={2000}
+                step={1}
+                title="Positive delays audio. Negative advances audio."
+                value={t.offsetMs ?? 0}
+                onChange={(e) =>
+                  change(i, {
+                    offsetMs: Math.max(
+                      -2000,
+                      Math.min(2000, Math.round(Number(e.target.value))),
+                    ),
+                  })
+                }
+                onBlur={flush}
+              />
+            </label>
             <meter min="0" max="1" value={0} aria-label={t.name + " level"} />
           </div>
         ))}

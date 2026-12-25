@@ -96,9 +96,21 @@ assert.deepEqual(
 );
 assert.deepEqual(
   requests.find((x) => x[0] === "copy"),
-  ["copy", "https://www.googleapis.com/auth/youtube.upload"],
+  ["copy", "https://www.googleapis.com/auth/youtube.upload\nhttps://www.googleapis.com/auth/youtube.readonly"],
 );
 console.log(
   "All seven steps, Back, Next, restart, links and final-only import passed",
 );
 
+
+slots = [6, [], { project: "demo-project", path: "demo.json" }, "", false];
+cursor = 0;
+nodes = [];
+visit(mod.YouTubeSetup({ close() {} }));
+nodes.find(n=>n.type==="button" && n.text.includes("Check test users")).click();
+nodes.find(n=>n.type==="button" && n.text.includes("Check permissions")).click();
+assert.deepEqual(requests.slice(-2),[
+ ["browser","https://console.cloud.google.com/auth/audience?project=demo-project"],
+ ["browser","https://console.cloud.google.com/auth/scopes?project=demo-project"]
+]);
+console.log("Brand Account troubleshooting targets the selected client project.");
