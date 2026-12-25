@@ -6,11 +6,13 @@ Planned work, without a promised delivery date.
 
 ### V 1.1.1 QOL update (12/27)
 
-- [ ] Automatic updates and a manual update check
+- [ ] Automatic updates by default and a manual update check
 - [ ] Crash recovery
 - [ ] Automatic clip renaming after Youtube/ShareX Uploads
-- [ ] Hide non edited clips and show original by button on edited clips
+- [ ] Hide non edited clips and only show original by button on edited clips with right click
 - [ ] Automatic game titles/icons from the Internet, Epic Games, and Steam
+- [ ] Updated links in the app to redirect to Github
+- [ ] Reorganize Github to be less cluttered
 - [x] Update [Third Party Notices](Notice.md)
 - [x] Update [Youtube Guide](youtube.md) with detailed photos
 - [x] Finalize appropriate correct licensing
