@@ -59,33 +59,62 @@ const catalog: Record<string, number> = {
 };
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function useSteam(games: string[], enabled: boolean) {
-  const installedGames = useRef<Promise<Record<string, number>> | null>(null);
+  type Info = { id?: number; title?: string; epic?: string };
+  const installedGames = useRef<Promise<Record<string, Info>> | null>(null);
   const tried = useRef(new Set<string>());
   useEffect(() => {
     if (!enabled) return;
     let stop = false;
     (async () => {
       const installed = await (installedGames.current ??= call<
-        Record<string, number>
-      >("installed_games").catch(() => ({}) as Record<string, number>));
+        Record<string, Info>
+      >("installed_games").catch(() => ({}) as Record<string, Info>));
+      const aliases = new Map(
+        Object.entries(installed)
+          .filter(([n]) => key(n))
+          .map(([n, v]) => [key(n), v]),
+      );
       for (const name of games) {
         if (stop || !data().p.steam) return;
-        const id = installed[name.toLowerCase()] || catalog[key(name)];
-        if (!id || data().p.icons[name] || tried.current.has(name)) continue;
+        const info = installed[name.toLowerCase()] || aliases.get(key(name));
+        const id = info?.id || catalog[key(name)];
+        const epic = info?.epic;
+        if ((!epic && !id) || tried.current.has(name)) continue;
         tried.current.add(name);
-        try {
-          const icon = await call("steam_icon", { appId: id });
-          if (!data().p.icons[name])
-            await pref({ icons: { ...data().p.icons, [name]: icon.src } });
-        } catch {
-          /* Offline or unsupported artwork. Keep manual icons available. */
+        let title = info?.title || data().p.gameTitles[name];
+        if (!title && id && !data().p.offlineMode)
+          title = await call("steam_title", { appId: id }).catch(() => null);
+        if (stop || !data().p.steam) {
+          tried.current.delete(name);
+          return;
         }
+        if (
+          title &&
+          !data().p.gameTitles[name] &&
+          !data().p.games.includes(name)
+        )
+          await pref({ gameTitles: { ...data().p.gameTitles, [name]: title } });
+        if (data().p.icons[name]) {
+          if (!title) tried.current.delete(name);
+          continue;
+        }
+        const local = epic
+          ? await call("epic_icon", { app: epic }).catch(() => null)
+          : null;
+        const icon =
+          local ||
+          (id
+            ? await call("steam_icon", { appId: id }).catch(() => null)
+            : null);
+        if (icon?.src && data().p.steam && !data().p.icons[name])
+          await pref({ icons: { ...data().p.icons, [name]: icon.src } });
+        if (!icon || !title) tried.current.delete(name);
       }
     })();
     return () => {
       stop = true;
     };
-  }, [games.join("\0"), enabled]);
+  }, [games.join("\0"), enabled, data().p.offlineMode]);
 }
 export function Glyph({ name }: { name: string }) {
   const src = data().p.icons[name];

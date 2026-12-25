@@ -33,7 +33,10 @@ export async function quickUpload(
     );
   if (clip.offline) throw Error("Reconnect the drive first.");
   const title = Array.from(
-    clip.title.replace(/[<>]/g, "").trim() || "Starframe clip",
+    clip.title
+      .replace(/ \[Uploaded\]$/, "")
+      .replace(/[<>]/g, "")
+      .trim() || "Starframe clip",
   )
     .slice(0, 100)
     .join("");

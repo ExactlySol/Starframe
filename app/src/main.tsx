@@ -2,6 +2,7 @@ import { WhatsNew } from "./about";
 import { Uploads } from "./uploads";
 import { Rules, Preview, GameCover } from "./libraryTools";
 import { enqueue, QueueButton } from "./queue";
+import { originalIds, visibleClips, validTrim } from "./model";
 import { Sequence, DraftList, createSequence, marker } from "./sequence";
 import { erase, retry } from "./store";
 import { selectIds } from "./model";
@@ -271,8 +272,10 @@ function LibraryView({
                   </div>
                   <div className="meta">
                     <Glyph name={c.game} />
-                    <span className="ell">{c.game}</span> ·{" "}
-                    {new Date(date(c)).toLocaleDateString()} · {bytes(c.size)}
+                    <span className="ell">
+                      {p.gameTitles[c.game] || c.game}
+                    </span>{" "}
+                    · {new Date(date(c)).toLocaleDateString()} · {bytes(c.size)}
                   </div>
                 </div>
                 <div
@@ -318,11 +321,15 @@ function App() {
     [group, G] = useState(""),
     [categoryMenu, setCategoryMenu] = useState(""),
     [menu, M] = useState<number[]>([]);
+  const library = useMemo(
+    () => visibleClips(clips, p.hideOriginals),
+    [clips, p.hideOriginals],
+  );
   const games = useMemo(
     () => [...new Set([...p.games, ...clips.map((c) => c.game)])].sort(),
     [p.games, clips],
   );
-  useSteam(games, ready && p.steam && !p.offlineMode && games.length > 0);
+  useSteam(games, ready && p.steam && games.length > 0);
   const collections = useMemo(
     () =>
       [
@@ -332,13 +339,13 @@ function App() {
   );
   const counts = useMemo(() => {
     const map = new Map<string, number>();
-    for (const c of clips) map.set(c.game, (map.get(c.game) || 0) + 1);
+    for (const c of library) map.set(c.game, (map.get(c.game) || 0) + 1);
     return map;
-  }, [clips]);
+  }, [library]);
   const covers = useMemo(() => {
     const map = new Map<string, Clip>();
     if (page === "Games")
-      for (const c of clips)
+      for (const c of library)
         if (
           c.thumb &&
           !c.offline &&
@@ -346,7 +353,7 @@ function App() {
         )
           map.set(c.game, c);
     return map;
-  }, [clips, page]);
+  }, [library, page]);
   function applyRule(r: (typeof p.rules)[number]) {
     go("Library");
     F({ ...empty, ...r.filters });
@@ -354,8 +361,15 @@ function App() {
     void pref({ sort: r.sort });
   }
   const items = useMemo(
-    () => filter(clips, page, f, p.sort),
-    [clips, page, f, p.sort],
+    () =>
+      filter(
+        page === "Library" || page === "Games" ? library : clips,
+        page,
+        f,
+        p.sort,
+        p.gameTitles,
+      ),
+    [clips, library, page, f, p.sort, p.gameTitles],
   );
   const close = () => {
     D("");
@@ -420,9 +434,8 @@ function App() {
         D(name);
     }
   }
-  const [draftId, openDraft] = useState(
-    () => localStorage.getItem(marker) || "",
-  );
+  const [draftId, openDraft] = useState("");
+  const [resumeId, resume] = useState(() => localStorage.getItem(marker) || "");
   const [recovery, setRecovery] = useState<{
     id: string;
     range: number[];
@@ -437,11 +450,20 @@ function App() {
     }
   });
   const recoverClip = clips.find(
-    (c) => c.id === recovery?.id && c.stamp === recovery.stamp && !c.offline,
+    (c) =>
+      c.id === recovery?.id &&
+      c.stamp === recovery.stamp &&
+      !c.offline &&
+      validTrim(c, recovery.range),
   );
   function clearRecovery() {
     setRecovery(null);
     localStorage.removeItem("starframe.trimRecovery");
+  }
+  const interrupted = p.sequences.find((d) => d.id === resumeId);
+  function dismissDraft() {
+    localStorage.removeItem(marker);
+    resume("");
   }
   const draft = p.sequences.find((d) => d.id === draftId);
   async function sequence(list: Clip[]) {
@@ -649,7 +671,27 @@ function App() {
         if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
       }}
     >
-      {p.started && !recovery && !draft && !player && !dialog && <WhatsNew />}
+      {interrupted && !recovery && !draft && !player && (
+        <Modal title="Interrupted project" close={dismissDraft}>
+          <p>Resume {interrupted.name || "Untitled"} from the last autosave?</p>
+          <button onClick={dismissDraft}>Keep in Drafts</button>
+          <button
+            className="primary"
+            onClick={() => {
+              dismissDraft();
+              openDraft(interrupted.id);
+            }}
+          >
+            Resume project
+          </button>
+        </Modal>
+      )}
+      {p.started &&
+        !interrupted &&
+        !recovery &&
+        !draft &&
+        !player &&
+        !dialog && <WhatsNew />}
       {recovery && !draft && !player && (
         <Modal title="Interrupted edit" close={clearRecovery}>
           <p>
@@ -752,7 +794,9 @@ function App() {
                                 onClick={() => go("Library", g)}
                               >
                                 <Glyph name={g} />
-                                <span className="ell">{g}</span>
+                                <span className="ell">
+                                  {p.gameTitles[g] || g}
+                                </span>
                                 <small>{counts.get(g) || 0}</small>
                               </button>
                               {i > 0 && (
@@ -1184,7 +1228,7 @@ function App() {
                           <Ellipsis />
                         </button>
                       </div>
-                      <h2>{g}</h2>
+                      <h2>{organize ? p.gameTitles[g] || g : g}</h2>
                       {organize
                         ? counts.get(g) || 0
                         : clips.filter((c) => c.collections.includes(g))
@@ -1264,24 +1308,22 @@ function App() {
             onClick={(e) => e.stopPropagation()}
             style={{ left: menu[0], top: menu[1] }}
           >
-            {selected.parentId && (
+            {originalIds(selected).map((parentId) => (
               <button
+                key={parentId}
                 style={{ display: "block", textAlign: "left" }}
                 onClick={() => {
-                  const original = clips.find(
-                    (c) => c.id === selected.parentId,
-                  );
+                  const original = clips.find((c) => c.id === parentId);
                   if (original) action(original, "Play");
                   else toast("Original no longer indexed");
                 }}
               >
                 View Original Recording
                 <small className="ell" style={{ display: "block" }}>
-                  {clips.find((x) => x.id === selected.parentId)?.title ||
-                    "Unavailable"}
+                  {clips.find((x) => x.id === parentId)?.title || "Unavailable"}
                 </small>
               </button>
-            )}
+            ))}
             {clips.some(
               (c) =>
                 c.parentId === selected.id ||

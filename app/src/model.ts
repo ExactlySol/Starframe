@@ -135,8 +135,8 @@ export const defaults = {
   aliases: {} as Record<string, string>,
   icons: {} as Record<string, string>,
   art: {} as Record<string, string>,
-  checkUpdates: false,
-  autoInstall: false,
+  checkUpdates: true,
+  autoInstall: true,
   offlineMode: false,
   provider: "Ask every time",
   nativeYoutube: true,
@@ -166,6 +166,8 @@ export const defaults = {
   symbols: {} as Record<string, string>,
   checks: false,
   steam: true,
+  hideOriginals: true,
+  gameTitles: {} as Record<string, string>,
   animations: true,
   hardware: true,
   speed: 1,
@@ -231,11 +233,37 @@ export const split = (v: string) =>
         .filter(Boolean),
     ),
   );
+export function uploadedTitle(title: string) {
+  return title.trim().replace(/( \[Uploaded\])+$/, "") + " [Uploaded]";
+}
+export function originalIds(c: Clip) {
+  return [
+    ...new Set([...(c.parentId ? [c.parentId] : []), ...(c.parentIds || [])]),
+  ].filter((id) => id !== c.id);
+}
+export function visibleClips(clips: Clip[], hide: boolean) {
+  if (!hide) return clips;
+  const hidden = new Set(
+    clips.filter((c) => c.edited && !c.offline).flatMap(originalIds),
+  );
+  return clips.filter((c) => c.edited || !hidden.has(c.id));
+}
+export function validTrim(c: Clip, range: unknown) {
+  return (
+    Array.isArray(range) &&
+    range.length === 2 &&
+    range.every(Number.isFinite) &&
+    range[0] >= 0 &&
+    range[0] < range[1] &&
+    range[1] <= c.duration
+  );
+}
 export function filter(
   clips: Clip[],
   page: string,
   f: typeof empty,
   sort: string,
+  titles: Record<string, string> = {},
 ) {
   const q = f.search.trim().toLowerCase(),
     from = Date.parse(f.date + "T00:00:00"),
@@ -256,9 +284,14 @@ export function filter(
         return false;
       if (
         q &&
-        ![c.title, c.game, c.path, ...c.tags, ...c.collections].some((x) =>
-          x.toLowerCase().includes(q),
-        )
+        ![
+          c.title,
+          c.game,
+          titles[c.game] || "",
+          c.path,
+          ...c.tags,
+          ...c.collections,
+        ].some((x) => x.toLowerCase().includes(q))
       )
         return false;
       if (

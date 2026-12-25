@@ -47,7 +47,10 @@ function load(name, deps) {
   vm.runInNewContext(output, {
     exports: mod,
     TextEncoder,
-    require: (n) => deps[n] || {},
+    require: (n) =>
+      n.endsWith("?raw")
+        ? { default: fs.readFileSync("src/" + n.slice(0, -4), "utf8") }
+        : deps[n] || {},
   });
   return mod;
 }
@@ -168,6 +171,7 @@ async function versionCheck() {
       call: async (op, args) => {
         assert.equal(op, "check_version");
         assert.equal(args.open, false);
+        assert(!args.install);
         count++;
         return { tag: "v1.0.0", newer: false };
       },

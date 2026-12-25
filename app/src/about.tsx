@@ -1,11 +1,11 @@
 import { call, useData, pref } from "./store";
-import license from "../LICENSE.txt?raw";
+import license from "../../LICENSE.md?raw";
 import { useState } from "react";
 import { Modal } from "./ui";
-import changes from "../CHANGELOG.md?raw";
-import terms from "../TERMS.md?raw";
-import privacy from "../PRIVACY.md?raw";
-import notices from "../NOTICES.txt?raw";
+import changes from "../../docs/CHANGELOG.md?raw";
+import terms from "../../docs/TERMS.md?raw";
+import privacy from "../../docs/PRIVACY.md?raw";
+import notices from "../../docs/NOTICE.md?raw";
 const [releaseTitle, ...releaseItems] = changes
   .split(/^# /m)[1]
   .trim()
@@ -72,6 +72,7 @@ export function About() {
           : "No newer release available. Latest release · " + r.tag,
       );
     } catch {
+      available(false);
       setResult("Could not check releases. Try again later.");
     } finally {
       setChecking(false);
@@ -117,6 +118,29 @@ export function About() {
         </button>
       )}
       <p role="status">{p.offlineMode ? "Offline mode is on" : result}</p>
+      <h2>Starframe on GitHub</h2>
+      <div className="row" style={{ flexWrap: "wrap" }}>
+        {Object.entries({
+          Project: "",
+          Releases: "releases",
+          Roadmap: "blob/main/ROADMAP.md",
+          "User guide": "blob/main/docs/GUIDE.md",
+          "YouTube setup": "blob/main/docs/YOUTUBE.md",
+          Changelog: "blob/main/docs/CHANGELOG.md",
+        }).map(([label, path]) => (
+          <button
+            key={label}
+            disabled={p.offlineMode}
+            onClick={() =>
+              call("browser", {
+                url: "https://github.com/ExactlySol/Starframe/" + path,
+              }).catch(() => setResult("Could not open GitHub."))
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <h2>Legal &amp; Licenses</h2>
       <p>
         {releaseTitle} · Free, non-commercial project · Personal use only · No

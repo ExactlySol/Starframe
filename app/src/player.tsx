@@ -300,7 +300,7 @@ function Upload({
 }) {
   const { connected, p, channels } = useData(),
     [privacy, S] = useState<string>(quick ?? initialPrivacy(p.uploadPrivacy)),
-    [title, T] = useState(c.title),
+    [title, T] = useState(c.title.replace(/ \[Uploaded\]$/, "")),
     [description, D] = useState(() => describe(c, p.descriptionTemplate)),
     [tags, G] = useState(c.tags.join(", ")),
     [thumbnail, H] = useState(""),
@@ -833,7 +833,7 @@ export function Player({
     [drawer, showDrawer] = useState(false),
     [time, T] = useState(0),
     [duration, D] = useState(c.duration),
-    [range, R] = useState<Pair>([0, c.duration]),
+    [range, R] = useState<Pair>(() => cuts?.get(c.id) ?? [0, c.duration]),
     [dialog, M] = useState(""),
     [volume, V] = useState(1),
     [mute, B] = useState(false),
