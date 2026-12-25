@@ -1,30 +1,83 @@
-<p align="center"><img src="logo.svg" width="72" alt=""></p>
+<p align="center">
+  <img src="docs/starframe.svg" width="100%" alt="Starframe — OBS gets the clip. Starframe gets it ready to share.">
+</p>
 
-# Starframe
+<p align="center">
+  <strong>A Medal-style clip library and editor for OBS Replay Buffer.</strong><br>
+  Keep your recording setup. Find the good bits, cut them down, and send them to your friends.
+</p>
 
-**OBS gets the clip. Starframe gets it ready to share.**
+<p align="center">
+  <a href="https://github.com/ExactlySol/Starframe/releases/latest"><img src="docs/download.svg" width="254" alt="Download Starframe for Windows"></a>
+</p>
+<p align="center">
+  Windows 10 &amp; 11 · 64-bit · Installer or portable ZIP<br>
+  <a href="CHANGELOG.md">What’s new</a> · <a href="GUIDE.md">User guide</a> · <a href="YOUTUBE.md">Connect YouTube</a>
+</p>
 
-Starframe is a Medal-style clip library and editor for people who record with OBS. Save a replay with OBS Replay Buffer, find it by game, and cut straight to the highlight. No second recorder needed.
+## From replay to highlight
 
-**[Download Starframe](../../releases/latest)** · [What’s new](CHANGELOG.md) · [Help](GUIDE.md)
+| Find it | Cut it | Keep it |
+| --- | --- | --- |
+| Group clips by game, tag your best plays, and save searches. | Trim the dead time, join clips, and balance your mic and game audio. | Export a new video. Your original recording stays untouched. |
 
-![Editing a clip in Starframe](docs/editor.png)
+![Starframe’s editor with a trim timeline and separate audio tracks](docs/editor.png)
 
-## What can I do?
+<details>
+<summary><strong>Take a look at the clip library</strong></summary>
 
-- Find clips by game, tag, or favorite.
-- Cut out the boring parts or join clips into one video.
-- Turn down game audio or mute your mic if you recorded them separately.
-- Save a new video on your PC or share it through YouTube or ShareX.
+![Starframe’s library with game folders, filters and a sample recording](docs/library.png)
 
-![Browsing clips in Starframe](docs/library.png)
+</details>
 
-## Get started
+### Get started
 
-1. Download the **installer** for Windows 10 or 11 (64-bit). For the portable version, unzip the whole folder.
-2. Open Starframe and choose the folder where OBS saves your replays.
-3. Pick a clip, click **Edit**, then **Export new file**. Your original stays untouched.
+1. **In OBS**, save a replay. If you already have clips, skip this step.
+2. **In Starframe**, choose the folder where OBS saves your videos.
+3. Open a clip, choose **Edit**, then **Export new file**.
 
-You don’t need an account to edit. Starframe doesn’t record gameplay.
+Starframe works with existing recordings. You can edit and export offline without signing in.
 
-[Privacy](PRIVACY.md) · [Terms](TERMS.md) · [Personal use license](LICENSE.txt) · [Third-party licenses](NOTICES.txt) · [Report a bug](../../issues/new/choose)
+## Share it your way
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### YouTube
+
+Connect one or more channels and choose where each clip goes. Set a title, thumbnail, and visibility, then upload right from Starframe. Resume interrupted uploads from the queue.
+
+**[Connect YouTube with screenshots →](YOUTUBE.md)**
+
+</td>
+<td width="50%" valign="top">
+
+### ShareX
+
+Already use ShareX? Choose **Share with ShareX** to send the clip through your usual setup. ShareX controls where it goes and who can see it.
+
+When ShareX copies a YouTube link, Starframe can save it with the clip in **Uploaded Clips**.
+
+</td>
+</tr>
+</table>
+
+> [!TIP]
+> Want both options? Open **Settings → Sharing & integrations**, turn on **Enable native YouTube**, and set **Preferred provider** to **Ask every time**.
+
+<details>
+<summary><strong>Set up ShareX and automatic YouTube links</strong></summary>
+
+1. Open [ShareX](https://getsharex.com/) and check the file destination and visibility. If you use YouTube, enable **Copy URL to clipboard** after upload.
+2. In Starframe, open **Settings → Sharing & integrations → Use running ShareX**. Confirm the path, then choose **Test ShareX path**.
+3. Select **Share → Share with ShareX** and confirm the file. Starframe watches for a new YouTube link for up to 30 minutes. Keep it open and finish one upload at a time.
+4. If Starframe asks before attaching a link, check that it belongs to the right clip.
+
+</details>
+
+---
+
+[User guide](GUIDE.md) · [Privacy](PRIVACY.md) · [Terms](TERMS.md) · [License](LICENSE.txt) · [Third-party notices](NOTICES.txt)
+
+**New to uploading? [Follow the illustrated YouTube setup guide →](YOUTUBE.md)**
