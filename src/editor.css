@@ -1,0 +1,435 @@
+.player.editDesk {
+  padding: 0 0 12px;
+  gap: 0;
+  min-height: 0;
+  background: var(--background);
+  color: var(--text);
+  font-size: 13px;
+}
+.editDesk .top {
+  padding: 9px 16px;
+  min-height: 58px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+.editDesk .top input {
+  background: transparent;
+  border-color: transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+.editDesk .top .renderAction {
+  font-weight: 650;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  order: 5;
+}
+.editDesk .work {
+  gap: 0;
+  position: relative;
+  min-height: 0;
+}
+.editDesk .preview {
+  padding: 16px 18px;
+  min-height: 0;
+  gap: 6px;
+}
+.editDesk .preview .black {
+  background: var(--background);
+}
+.editDesk .black .stage {
+  outline: 1px solid var(--secondary);
+  outline-offset: -1px;
+}
+.editDesk .inspector,
+.editDesk .clipBin {
+  width: clamp(268px, 20vw, 348px);
+  flex: none;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--sidebar);
+  margin: 0;
+  padding: 14px;
+  gap: 12px;
+  min-height: 0;
+}
+.editDesk .inspector h2,
+.editDesk .clipBin h2 {
+  font-size: 15px;
+  margin: 4px 0;
+  color: var(--text);
+}
+.editDesk
+  .inspector
+  :is(input:not([type="range"], [type="checkbox"]), select, textarea),
+.editDesk .clipBin input,
+.editDesk .controls select {
+  background: var(--background);
+  border-color: var(--line);
+  color: var(--text);
+  border-radius: 7px;
+}
+.editDesk .inspector .track,
+.editDesk .inspector .grade,
+.editDesk .inspector .numeric,
+.editDesk .inspector .fields {
+  background: var(--panel);
+  border: 0;
+  padding: 10px;
+  border-radius: 8px;
+}
+.editDesk input[type="range"] {
+  accent-color: var(--text);
+}
+.editDesk .toolRail {
+  width: 84px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-right: 1px solid var(--line);
+  padding: 14px 6px;
+  overflow-y: auto;
+}
+.editDesk .toolRail.rightRail {
+  border-left: 1px solid var(--line);
+  border-right: 0;
+}
+.editDesk .toolRail button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-direction: column;
+  color: var(--muted);
+  font-weight: 550;
+  min-height: 63px;
+  font-size: 12px;
+  border-radius: 9px;
+  padding: 5px;
+  background: transparent;
+}
+.editDesk .toolRail button:hover,
+.editDesk .toolRail button.active {
+  color: var(--text);
+  background: var(--tint);
+}
+.editDesk .toolRail svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.6;
+}
+.editDesk .clipBin {
+  width: 220px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.editDesk .clipBin > * {
+  flex: none;
+  max-width: 100%;
+}
+.editDesk .clipBin button {
+  display: flex;
+  justify-content: start;
+  gap: 8px;
+  padding: 6px;
+  background: var(--panel);
+  border-radius: 6px;
+}
+.editDesk .clipBin button:hover,
+.editDesk .clipBin button.active {
+  background: var(--tint);
+}
+.editDesk .film {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-color: var(--panel);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.editDesk .clipBin .film {
+  position: static;
+  flex: none;
+  width: 58px;
+  height: 34px;
+  border-radius: 4px;
+  background-size: cover;
+}
+.editDesk .controls,
+.editDesk .editTransport {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  background: var(--sidebar);
+  border-radius: 9px;
+  gap: 5px;
+  flex: none;
+}
+
+.editDesk .editTransport {
+  margin: 0 14px;
+  min-height: 48px;
+}
+.editDesk .timeline {
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--background);
+  flex: none;
+  padding: 7px 19px 0;
+}
+.editDesk .timeline > .row:last-child {
+  display: none;
+}
+.editDesk .timeline .scrub {
+  padding: 0 7px 6px;
+}
+.editDesk .timeScale {
+  height: 36px;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+.editDesk .timeScale span {
+  position: absolute;
+  top: 4px;
+  bottom: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(90deg, var(--muted) 1px, transparent 1px) left
+    bottom/10% 4px repeat-x;
+  pointer-events: none;
+}
+.editDesk .timeScale span:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 9px;
+  background: var(--muted);
+}
+.editDesk .strip {
+  height: clamp(46px, 6vh, 76px);
+}
+.editDesk .selection {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.editDesk .selection i {
+  background: var(--accent);
+  top: -2px;
+  bottom: -2px;
+}
+.editDesk .selection i:after {
+  background: var(--background);
+}
+.editDesk .head {
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 1px;
+  background: white;
+  pointer-events: none;
+}
+.editDesk .strip .head {
+  top: -31px;
+  height: calc(100% + 31px);
+}
+.editDesk .head:before {
+  border: 0;
+  background: var(--accent);
+  border-radius: 2px;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+  width: 12px;
+  height: 13px;
+  left: -6px;
+}
+.editDesk .trackScroll {
+  margin: 0 15px;
+  max-height: 32vh;
+  overflow: auto;
+  flex: none;
+}
+.editDesk .trackSurface {
+  position: relative;
+  padding: 0 0 10px;
+}
+.editDesk .lanes {
+  max-height: none;
+  overflow: visible;
+}
+.editDesk .lane {
+  background: var(--sidebar);
+  border-radius: 6px;
+  margin: 3px 0;
+}
+.editDesk .lane button {
+  border: 1px solid var(--secondary);
+  background: color-mix(in srgb, var(--secondary) 32%, var(--sidebar));
+  color: white;
+  height: 36px;
+  padding: 5px 9px;
+  overflow: hidden;
+  justify-content: start;
+}
+.editDesk .lane[data-kind="audio"] button {
+  background: color-mix(in srgb, var(--accent) 40%, var(--sidebar));
+  border-color: var(--accent);
+}
+.editDesk .lane[data-kind="text"] button {
+  background: color-mix(in srgb, var(--highlight) 35%, var(--sidebar));
+  border-color: var(--highlight);
+}
+.editDesk
+  .lane:is([data-kind="cover"], [data-kind="pixelate"], [data-kind="blur"])
+  button {
+  background: color-mix(in srgb, var(--secondary) 40%, var(--panel));
+  border-color: var(--secondary);
+}
+.editDesk .lane button.active {
+  box-shadow: inset 0 0 0 1px var(--highlight);
+}
+.editDesk .sequenceRail,
+.editDesk .projectReel {
+  display: flex;
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+  background: var(--sidebar);
+  border-radius: 6px;
+}
+.editDesk .sequenceRail button,
+.editDesk .projectReel button {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+  flex: none;
+  height: 54px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: start;
+  justify-content: center;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+}
+.editDesk .sequenceRail button.active,
+.editDesk .projectReel button.active {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.editDesk .sequenceRail .film,
+.editDesk .projectReel .film {
+  z-index: -1;
+  inset: 2px;
+  border-radius: 4px;
+}
+.editDesk :is(.sequenceRail, .projectReel) button:hover .film {
+  opacity: 1;
+}
+.editDesk :is(.sequenceRail, .projectReel) :is(.ell, small) {
+  margin-left: 9px;
+  padding: 2px 5px;
+  max-width: calc(100% - 18px);
+  background: color-mix(in srgb, var(--background) 85%, transparent);
+  color: white;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.editDesk :is(.sequenceRail, .projectReel) small {
+  font-size: 10px;
+  color: var(--text);
+}
+.editDesk .projectReel {
+  margin: 2px 20px 0;
+  gap: 4px;
+  overflow-x: auto;
+  flex: none;
+}
+.editDesk .projectReel button {
+  flex: 1 0 146px;
+}
+@media (max-width: 1280px) {
+  .editDesk .toolRail {
+    width: 72px;
+    padding: 8px 3px;
+  }
+  .editDesk .toolRail button {
+    min-height: 55px;
+    font-size: 11px;
+  }
+  .editDesk .top {
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .editDesk .top button {
+    padding: 7px;
+  }
+  .editDesk .preview {
+    padding: 9px;
+  }
+  .editDesk .top small {
+    display: none;
+  }
+  .editDesk .clipBin {
+    position: absolute;
+    left: 72px;
+    top: 0;
+    bottom: 0;
+    z-index: 6;
+    box-shadow: 8px 0 16px #0005;
+  }
+  .editDesk .controls {
+    flex-wrap: wrap;
+    padding: 4px;
+  }
+  .editDesk .controls input {
+    max-width: 68px;
+  }
+}
+@media (max-height: 760px) {
+  .editDesk .toolRail button {
+    min-height: 48px;
+    gap: 4px;
+  }
+  .editDesk .preview {
+    padding-block: 6px;
+  }
+  .editDesk .top {
+    min-height: 48px;
+  }
+  .editDesk .trackScroll {
+    max-height: 29vh;
+  }
+}
+
+.editDesk button.primary {
+  background: linear-gradient(
+    110deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 66%, #417aff)
+  );
+  color: white;
+}
+.editDesk .toolRail button.active {
+  color: var(--highlight);
+}
+.editDesk .head,
+.editDesk .head:before {
+  background: var(--text);
+}

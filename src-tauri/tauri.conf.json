@@ -1,0 +1,53 @@
+{
+  "productName": "Starframe",
+  "version": "1.0.0",
+  "identifier": "local.starframe.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Starframe",
+        "create": false,
+        "width": 1340,
+        "height": 854,
+        "minWidth": 940,
+        "minHeight": 660,
+        "center": true,
+        "backgroundColor": "#090B14",
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      },
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' http://asset.localhost data:; media-src http://127.0.0.1:*; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../tools/ffmpeg.exe": "ffmpeg.exe",
+      "../tools/ffprobe.exe": "ffprobe.exe",
+      "../tools/LICENSE": "FFmpeg-LICENSE.txt"
+    },
+    "windows": {
+      "allowDowngrades": true,
+      "nsis": {
+        "template": "installer.nsi",
+        "installMode": "currentUser",
+        "compression": "zlib"
+      }
+    }
+  }
+}
