@@ -4,7 +4,7 @@ Released features are listed in the [changelog](docs/CHANGELOG.md).
 
 Planned work, without a promised delivery date.
 
-### V 1.1.1 QOL update (12/27)
+### V 1.1.1 QOL update (12/25)
 
 - [x] Automatic updates by default and a manual update check
 - [x] Crash recovery
@@ -17,6 +17,15 @@ Planned work, without a promised delivery date.
 - [x] Update [Youtube Guide](docs/YOUTUBE.md) with detailed photos
 - [x] Finalize appropriate correct licensing
 - [x] General updating of Github
+
+### V 1.1.2 - Library and upload improvements (proposed)
+
+- [ ] Find missing recordings after moving a folder or changing drives
+- [ ] Review duplicate clips side by side before removing a library entry
+- [ ] Undo an accidental removal from the library
+- [ ] Choose how Starframe names clips after an upload
+- [ ] Retry failed game artwork lookups without replacing custom icons
+- [ ] Show the last update check and explain why an update failed
 
 ### Future work
 - [ ] Windows code signing
