@@ -12,7 +12,7 @@
 </p>
 <p align="center">
   Windows 10 &amp; 11 · 64-bit · Installer or portable ZIP<br>
-  <a href="docs/CHANGELOG.md">What’s new</a> · <a href="docs/GUIDE.md">User guide</a> · <a href="docs/YOUTUBE.md">Connect YouTube </a> · <a href="docs/ROADMAP.md">What’s planned</a> · <a href="app/">App source</a> · <a href="docs/">Documentation</a>
+  <a href="docs/CHANGELOG.md">What’s new</a> · <a href="docs/GUIDE.md">User guide</a> · <a href="docs/YOUTUBE.md">Connect YouTube </a> · <a href="ROADMAP.md">What’s planned</a> · <a href="app/">App source</a> · <a href="docs/">Documentation</a>
 </p>
 
 ## From replay to highlight
