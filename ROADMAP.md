@@ -18,14 +18,12 @@ Planned work, without a promised delivery date.
 - [x] Finalize appropriate correct licensing
 - [x] General updating of Github
 
-### V 1.1.2 - Library and upload improvements (proposed)
+### V 1.1.2 - Windows signing and library improvements
 
+- [ ] Sign the Windows installer with a publicly trusted code-signing certificate
 - [ ] Find missing recordings after moving a folder or changing drives
 - [ ] Review duplicate clips side by side before removing a library entry
 - [ ] Undo an accidental removal from the library
 - [ ] Choose how Starframe names clips after an upload
 - [ ] Retry failed game artwork lookups without replacing custom icons
 - [ ] Show the last update check and explain why an update failed
-
-### Future work
-- [ ] Windows code signing
