@@ -25,13 +25,15 @@ Planned work, without a promised delivery date.
 
 ### V 1.2.0 - Discord audio and library improvements
 
-- [x] Fix missing clip audio when sharing just the Starframe window in Discord (verified in the Windows preview)
-- [ ] Find missing recordings after moving a folder or changing drives
-- [ ] Review duplicate clips side by side before removing a library entry
-- [ ] Undo an accidental removal from the library
-- [ ] Choose how Starframe names clips after an upload
-- [ ] Retry failed game artwork lookups without replacing custom icons
-- [ ] Show the last update check and explain why an update failed
+Ready for review. This version is not yet public.
+
+- [x] Fix missing clip audio when sharing just the Starframe window in Discord
+- [x] Find missing recordings after moving a folder or changing drives
+- [x] Review duplicate clips side by side before removing a library entry
+- [x] Undo an accidental removal from the library
+- [x] Choose how Starframe names clips after an upload
+- [x] Retry failed game artwork lookups without replacing custom icons
+- [x] Show the last update check and explain why an update failed
 
 ### Later
 

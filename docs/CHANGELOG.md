@@ -1,6 +1,12 @@
-## Starframe v1.2.0 (unreleased)
+# Starframe v1.2.0 (unreleased)
 
-Planned work includes trusted Windows signing, finding moved recordings, duplicate review, undoing removals, upload naming options, artwork retries and clearer update status. See the [roadmap](../ROADMAP.md).
+- Share the Starframe window in Discord with clip audio, without sharing your whole computer’s sound.
+- Find moved recordings in Settings before importing the new folder. Starframe matches the file name, size and modification time.
+- Compare identical recordings side by side in the storage dashboard and remove extra library entries without deleting files.
+- Undo the last library removal in Settings before closing Starframe.
+- Choose how YouTube and ShareX uploads change clip names.
+- Retry missing game artwork while keeping your custom icons.
+- See when Starframe last checked for updates and what went wrong if a check failed.
 
 # Starframe v1.1.2
 
