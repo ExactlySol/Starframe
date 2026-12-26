@@ -76,8 +76,16 @@ When ShareX copies a YouTube link, Starframe can save it with the clip in **Uplo
 
 </details>
 
+## License and credit
+
+Starframe is open source under the [BSD 2-Clause License](LICENSE.md). You can use it commercially, modify it, and share or sell your own builds.
+
+**Giving credit is simple.** Keep the full license, including the copyright notice for Starframe contributors, both conditions, and the disclaimer. Keep it in source copies and include it with distributed builds, for example in the documentation or a bundled license file. You don't need to credit Starframe in videos you export.
+
+Third-party components such as FFmpeg keep [their own licenses](docs/NOTICE.md).
+
 ---
 
-[User guide](docs/GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Terms](docs/TERMS.md) · [License](LICENSE.md) · [Third-party notices](docs/NOTICE.md)
+[Code signing policy](docs/SIGNING.md) · [User guide](docs/GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Terms](docs/TERMS.md) · [License](LICENSE.md) · [Third-party notices](docs/NOTICE.md)
 
 **New to uploading? [Follow the illustrated YouTube setup guide →](docs/YOUTUBE.md)**

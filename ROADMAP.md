@@ -18,7 +18,12 @@ Planned work, without a promised delivery date.
 - [x] Finalize appropriate correct licensing
 - [x] General updating of Github
 
-### V 1.1.2 - Windows signing and library improvements
+### V 1.1.2 - Open source
+
+- [x] Release Starframe under the BSD 2-Clause License
+- [x] Document the code signing policy and build verification steps
+
+### V 1.2.0 - Windows signing and library improvements
 
 - [ ] Sign the Windows installer with a publicly trusted code-signing certificate
 - [ ] Find missing recordings after moving a folder or changing drives

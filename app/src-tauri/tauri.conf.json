@@ -1,6 +1,6 @@
 {
   "productName": "Starframe",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "identifier": "local.starframe.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -30,6 +30,7 @@
   },
   "bundle": {
     "active": true,
+    "copyright": "Copyright (c) 2026, Starframe contributors",
     "licenseFile": "../../LICENSE.md",
     "targets": [
       "nsis"
