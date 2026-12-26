@@ -23,12 +23,16 @@ Planned work, without a promised delivery date.
 - [x] Release Starframe under the BSD 2-Clause License
 - [x] Document the code signing policy and build verification steps
 
-### V 1.2.0 - Windows signing and library improvements
+### V 1.2.0 - Discord audio and library improvements
 
-- [ ] Sign the Windows installer with a publicly trusted code-signing certificate
+- [x] Fix missing clip audio when sharing just the Starframe window in Discord (verified in the Windows preview)
 - [ ] Find missing recordings after moving a folder or changing drives
 - [ ] Review duplicate clips side by side before removing a library entry
 - [ ] Undo an accidental removal from the library
 - [ ] Choose how Starframe names clips after an upload
 - [ ] Retry failed game artwork lookups without replacing custom icons
 - [ ] Show the last update check and explain why an update failed
+
+### Later
+
+- [ ] Sign the Windows installer with a publicly trusted code-signing certificate
