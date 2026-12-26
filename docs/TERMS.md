@@ -1,6 +1,8 @@
 # Terms of Use
 
-Starframe is a free, non-commercial project. The Starframe Personal Use License permits personal, non-commercial use only and prohibits redistribution of original Starframe software. Third-party components retain their own licenses.
+Starframe's original code and assets are available under the BSD 2-Clause License. Commercial use, modification, and redistribution are permitted. When redistributing source or compiled copies, include the copyright notice, conditions, and disclaimer as described in the license. See LICENSE.md or open Settings and select Starframe license.
+
+Third-party components retain their own licenses. You keep your rights in your recordings and exports. Using Starframe to make a video does not require a credit in that video.
 
 Use only recordings and other material you have permission to process and share. Check the destination account and visibility before uploading. Respect the privacy of other people and the rules of each service you use. Keep independent backups before editing or deleting files.
 

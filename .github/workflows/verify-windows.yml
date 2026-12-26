@@ -1,0 +1,44 @@
+name: Verify unsigned Windows build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Build from the reviewed source
+        run: |
+          rustc --version
+          cargo metadata --locked --format-version 1 --manifest-path src-tauri/Cargo.toml --no-deps | Out-Null
+          if ($LASTEXITCODE) { throw 'Invalid lockfile' }
+          ./scripts/build.ps1
+          git diff --exit-code -- package-lock.json src-tauri/Cargo.lock
+          if ($LASTEXITCODE) { throw 'Unexpected dependency changes' }
+      - name: Verify artifact metadata
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $files = @("src-tauri/target/release/starframe.exe", "src-tauri/target/release/bundle/nsis/Starframe_${version}_x64-setup.exe")
+          New-Item -ItemType Directory -Path candidate | Out-Null
+          foreach ($file in $files) {
+            $info = (Get-Item -LiteralPath $file).VersionInfo
+            if ($info.ProductName -ne "Starframe" -or $info.ProductVersion -ne $version) { throw "Incorrect metadata for $file" }
+            Copy-Item -LiteralPath $file -Destination candidate
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned-starframe-windows-x64
+          path: app/candidate/*.exe
+          if-no-files-found: error
+          retention-days: 7

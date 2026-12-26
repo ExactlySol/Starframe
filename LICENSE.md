@@ -1,19 +1,11 @@
-Starframe Personal Use License
-Version 1.0
+BSD 2-Clause License
 
-All rights reserved by the respective copyright holders.
+Copyright (c) 2026, Starframe contributors
 
-1. Permission
-You may download, install, run and privately build or modify Starframe on devices you control solely for your own personal, non-commercial use. You may make private backup copies for that purpose.
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
 
-2. Restrictions
-You may not sell, rent, sublicense, publish, distribute, share or otherwise provide the original Starframe code, binaries or modified versions to others. Commercial use, including use for a business, paid services or monetized content production, requires separate written permission. These restrictions do not override mandatory rights under applicable law or permissions separately granted under a hosting platform's terms.
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
 
-3. Scope
-This license covers only original Starframe software and assets. Third-party components, including FFmpeg and FFprobe, retain their own licenses. Their rights are not restricted by this agreement. See [Third-party licenses](docs/NOTICE.md) in Settings. You keep your rights in your recordings and exported media. **You are responsible for having permission to use and share your content.**
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
 
-4. Warranty and liability
-To the fullest extent permitted by law, Starframe is provided as is, without warranties of any kind, including merchantability, fitness for a particular purpose and non-infringement. The authors and contributors are not liable for indirect, incidental, special or consequential damages, lost profits or loss of data arising from use of the software. Mandatory consumer rights and liability that cannot lawfully be excluded remain unaffected.
-
-5. Acceptance
-If you do not agree, cancel installation and do not use this software. Permission ends if you breach these terms. On termination stop using and remove your copies of the original Starframe software.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -1,3 +1,13 @@
+## Starframe v1.2.0 (unreleased)
+
+Planned work includes trusted Windows signing, finding moved recordings, duplicate review, undoing removals, upload naming options, artwork retries and clearer update status. See the [roadmap](../ROADMAP.md).
+
+# Starframe v1.1.2
+
+- Starframe is now open source under the BSD 2-Clause License. Keep the copyright notice, conditions and disclaimer when redistributing it.
+- The installer, Settings and source now include the same license. No credit is required in exported videos or YouTube uploads.
+- The code signing policy explains the current self-signed Windows builds and how to verify downloads.
+
 # Starframe v1.1.1
 
 - Restore interrupted edits or return to your library without reopening a draft.

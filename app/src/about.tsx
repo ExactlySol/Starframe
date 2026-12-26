@@ -143,8 +143,7 @@ export function About() {
       </div>
       <h2>Legal &amp; Licenses</h2>
       <p>
-        {releaseTitle} · Free, non-commercial project · Personal use only · No
-        redistribution
+        {releaseTitle} · Open source · BSD 2-Clause License
       </p>
       <div className="row" style={{ flexWrap: "wrap" }}>
         {(Object.keys(pages) as (keyof typeof pages)[]).map((k) => (
